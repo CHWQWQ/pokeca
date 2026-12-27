@@ -69,13 +69,14 @@
       <section class="panel" id="video">
         <div class="panel-head"><div><h2><svg class="i"><use href="#i-play"/></svg>5 分鐘看懂對戰規則</h2><p>先看這段官方影片了解整場對戰怎麼進行，再往下看每個步驟的詳細說明</p></div></div>
         <div class="panel-body">
-          <!-- 官方影片不允許嵌入其他網站播放，所以用封面卡片，點了到 YouTube 看 -->
-          <a class="video" href="https://www.youtube.com/watch?v=0PeqRT8mQQQ" target="_blank" rel="noopener" aria-label="到 YouTube 觀看：Let’s寶可夢卡牌！5分鐘就學會寶可夢卡牌對戰規則！">
-            <img src="https://i.ytimg.com/vi/0PeqRT8mQQQ/maxresdefault.jpg" alt="" loading="lazy">
-            <span class="vplay" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></span>
-            <span class="vcap"><b>Let’s寶可夢卡牌！5分鐘就學會寶可夢卡牌對戰規則！</b><span>點一下到 YouTube 觀看 ↗</span></span>
-          </a>
-          <p class="video-src">影片來源：寶可夢集換式卡牌遊戲官方 YouTube 頻道。官方影片只能在 YouTube 上播放，需要網路</p>
+          <!-- 規則影片：播放時 main.js 會讓背景音樂先淡出，暫停或播完再接回來（data-pause-bgm） -->
+          <figure class="video">
+            <video controls preload="metadata" playsinline data-pause-bgm poster="assets/images/rules-5min-poster.webp" title="Let’s寶可夢卡牌！5分鐘就學會寶可夢卡牌對戰規則！">
+              <source src="assets/videos/rules-5min.mp4" type="video/mp4">
+              你的瀏覽器不支援影片播放，可以到 <a href="https://www.youtube.com/watch?v=0PeqRT8mQQQ" target="_blank" rel="noopener">YouTube 觀看</a>。
+            </video>
+          </figure>
+          <p class="video-src">影片：「Let’s寶可夢卡牌！5分鐘就學會寶可夢卡牌對戰規則！」，版權屬於寶可夢集換式卡牌遊戲官方，僅供本作業非商業學習使用。原始影片：<a href="https://www.youtube.com/watch?v=0PeqRT8mQQQ" target="_blank" rel="noopener">YouTube</a></p>
         </div>
       </section>
 

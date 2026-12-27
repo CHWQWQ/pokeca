@@ -488,6 +488,13 @@ const OWN_BGM=!!document.getElementById('bVol');
   mb?.addEventListener('click',()=>{ musicOn=!musicOn; localStorage.setItem(LS_MUSIC,musicOn?'1':'0'); paint(); musicOn?BGM.start():BGM.stop(); toast(`背景音樂已${musicOn?'開啟':'關閉'}`); });
   paint(); }
 
+// 有聲音的影片（加上 data-pause-bgm）播放時，背景音樂先淡出；暫停或播完，音樂還開著就接回來
+document.querySelectorAll('video[data-pause-bgm]').forEach(v=>{
+  v.addEventListener('play',()=>BGM.stop());
+  const back=()=>{ if(musicOn&&!OWN_BGM&&![...document.querySelectorAll('video[data-pause-bgm]')].some(x=>!x.paused)) BGM.start(); };
+  v.addEventListener('pause',back); v.addEventListener('ended',back);
+});
+
 // ===== 回到頂部浮動按鈕：捲超過 400px 才出現 =====
 { const fab=document.createElement('button');
   fab.className='fab-top'; fab.type='button'; fab.setAttribute('aria-label','回到頂部'); fab.innerHTML='<svg class="i"><use href="#i-up"/></svg>';
