@@ -48,7 +48,8 @@ dialog .batkr button:focus-visible{outline:2px solid #f5b041;outline-offset:2px}
 .bmenu.mgrid button:not(.mfull){text-align:center;background:#24242d;padding:9px 4px;font-weight:700}
 .bmenu.mgrid button.on{background:#1f1d3d;color:#b3a8ff}
 .bmenu.mgrid button:hover:not(:disabled){background:#2c2952}
-.bab{position:absolute;left:50%;top:3px;translate:-50% 0;padding:1px 6px;border-radius:999px;background:rgba(10,10,16,.88);color:#7ee2a0;font-size:10px;font-style:normal;font-weight:800;white-space:nowrap}
+.bab{position:absolute;left:50%;top:3px;z-index:1;translate:-50% 0;padding:2px 8px;border-radius:999px;background:#22c55e;color:#04210f;font-size:12px;font-style:normal;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.bslot:has(.bab)>:is(button,.bst) img,.bslot:has(.bab)>img{box-shadow:0 0 0 3px #22c55e}
 
 /* 第幾回合 */
 .bturn{display:inline-flex;flex-direction:column;align-items:center;padding:5px 16px;border-radius:12px;background:#24242d;border:1px solid var(--line);line-height:1.3}
@@ -72,16 +73,24 @@ button.bdid:disabled{cursor:default}
 @media (min-width:768px) and (max-width:1100px){ body.battling .bhh .bdids{margin-inline:0;gap:4px} body.battling .bhh .bdid{padding-inline:7px} body.battling .bhh .bhtools{min-width:0} }
 @media (max-width:767px){ .bhh{flex-wrap:wrap} .bhh .bdids{margin-inline:0} .bhh .bhtools{margin-left:0;flex-basis:100%} .bohand .bdids{margin-inline:0} }
 /* 開局擲硬幣 */
-.cintro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;background:rgba(8,8,14,.9);text-align:center;cursor:pointer;perspective:900px}
+.cintro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;background:radial-gradient(circle at 50% 45%,rgba(62,62,88,.96),rgba(8,8,14,.95) 60%);text-align:center;cursor:pointer}
 .cint{font-size:22px;font-weight:900;color:#e4e4ea}
-.cinc{position:relative;width:150px;height:150px;transform-style:preserve-3d}
-.cinc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden}
-.cinc .cinb{transform:rotateX(180deg);filter:grayscale(1) brightness(.75)}
-.cinc.h{animation:cinH 1.9s cubic-bezier(.25,.6,.35,1) both}
-.cinc.t{animation:cinT 1.9s cubic-bezier(.25,.6,.35,1) both}
-.cintro.done .cinc{animation-duration:.01s}
-@keyframes cinH{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-110px) rotateX(1080deg)}100%{transform:translateY(0) rotateX(2160deg)}}
-@keyframes cinT{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-110px) rotateX(1080deg)}100%{transform:translateY(0) rotateX(2340deg)}}
+.ctoss{position:relative;width:var(--coin,150px);height:var(--coin,150px);perspective:900px;z-index:1}
+.cshadow{position:absolute;inset:2%;border-radius:50%;background:#000;filter:blur(9px);opacity:.6;transform:translateY(6px)}
+.cbody{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.cedge{position:absolute;inset:.5%;border-radius:50%;background:#a9acb8;box-shadow:inset 0 0 0 1px #6c6f7c}
+.cface{position:absolute;inset:0;transform:translateZ(4.6px);backface-visibility:hidden}
+.cface.cback{transform:rotateX(180deg) translateZ(4.6px)}
+.cface img{width:100%;height:100%;margin:0;object-fit:contain;display:block}
+.cback img{filter:grayscale(1) brightness(.75)}
+.cface i{position:absolute;inset:0;border-radius:50%;background:#000;opacity:0}
+/* 對戰中擲硬幣：浮在桌面中間，不擋操作 */
+.cfly{--coin:120px;position:fixed;inset:0;margin:auto;width:240px;height:210px;padding:0;border:0;background:none;overflow:visible;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;transition:opacity .2s cubic-bezier(.23,1,.32,1)}
+.cfly.bye{opacity:0}
+.cres{display:flex;align-items:center;gap:8px;padding:6px 16px;border-radius:99px;background:rgba(10,10,16,.94);opacity:0;transform:translateY(-6px);transition:opacity .2s cubic-bezier(.23,1,.32,1),transform .2s cubic-bezier(.23,1,.32,1)}
+.cfly.done .cres{opacity:1;transform:none}
+.cres b{color:#f5b041;font-size:22px;font-weight:900}
+.cres small{color:#e4e4ea;font-size:14px}
 .cinr{min-height:112px;color:#c4c4d0;font-size:15px}
 .cinw{min-height:112px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .cinw b{font-size:30px;font-weight:900;color:#b3a8ff}
@@ -313,7 +322,50 @@ dialog .bhit img{flex:none;width:44px;aspect-ratio:299/418;object-fit:cover;bord
 .bhit>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .bhit small{color:var(--muted);font-size:12px}
 .bhit .bhp{color:#f5b041;font-weight:700}
-.bhit [type=number]{flex:none;width:92px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#121218;color:#eee;font:inherit;font-weight:700}
+.bhit>.bhn{flex:none;gap:4px}
+.bhit .bhn small{color:#e4e4ea;font-weight:700}
+.bhit [type=number]{width:100px;padding:8px 10px;border-radius:8px;border:2px solid #6b6b80;background:#0c0c12;color:#fff;font:inherit;font-size:19px;font-weight:900;color-scheme:dark}
+.bhit [type=number]:focus{outline:none;border-color:#f5b041}
 .bhw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 dialog .bhw button{width:auto;margin:0;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:12px;font-weight:700}
 dialog .bhw button.hint{border-color:#f5b041;color:#f5b041}
+
+/* 使用特性：畫面中間的提示 */
+.babn{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:20px;padding:18px 28px 18px 18px;border:3px solid #22c55e;border-radius:18px;background:#10151b;color:#fff;box-shadow:0 0 60px rgba(34,197,94,.45),0 24px 60px rgba(0,0,0,.7);pointer-events:none;overflow:hidden;animation:babIn .28s ease-out,babOut .3s ease-in 2.3s forwards}
+.babn img{width:110px;aspect-ratio:299/418;object-fit:cover;border-radius:8px}
+.babn div{display:flex;flex-direction:column;gap:6px}
+.babn small{font-size:15px;font-weight:700;color:#7ee2a0}
+.babn b{font-size:30px;font-weight:900;line-height:1.25}
+.babn span{font-size:16px;color:#c4c4d0}
+@keyframes babIn{from{opacity:0;scale:.85}}
+@keyframes babOut{to{opacity:0}}
+/* 滑鼠拉出的選取框 */
+.bmq{position:fixed;inset:auto;margin:0;padding:0;border:2px solid #f5b041;border-radius:4px;background:rgba(245,176,65,.18);pointer-events:none}
+body.battling .btmain,.bpick{user-select:none;-webkit-user-select:none}
+/* 視窗裡的右鍵選單 */
+.bctx{inset:auto;margin:0;color:#e4e4ea;text-align:left}
+dialog .bctx button{margin:0;width:100%;padding:9px 12px;border-radius:8px;background:none;color:#e4e4ea;font:inherit;font-size:14px;font-weight:400;text-align:left}
+dialog .bctx button:is(:hover,:focus-visible){background:#1f1d3d;color:#b3a8ff;outline:none}
+
+/* 對手動牌庫時，牌庫上方的圖案 */
+.bpile{position:relative}
+.bdfx{position:absolute;left:50%;top:-10px;z-index:4;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.bdfx svg{width:44px;height:44px;padding:9px;border-radius:50%;background:#f5b041;border:3px solid #1c1405;fill:none;stroke:#1c1405;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.bdfx b{padding:1px 8px;border-radius:99px;background:rgba(10,10,16,.94);color:#f5b041;font-size:12px;font-weight:800;line-height:1.6;white-space:nowrap}
+.bdfx.dk-look svg{animation:dfxPulse 1.3s ease-in-out infinite}
+.bdfx.dk-shuffle svg{animation:dfxShake .35s ease-in-out 4}
+.bdfx:is(.dk-draw,.dk-take,.dk-drop,.dk-bottom) svg{animation:dfxBob .5s ease-in-out 3}
+.bdfx.dk-top svg{animation:dfxBob .5s ease-in-out 3 reverse}
+@keyframes dfxPulse{50%{scale:1.14;box-shadow:0 0 0 9px rgba(245,176,65,.25),0 4px 14px rgba(0,0,0,.6)}}
+@keyframes dfxShake{25%{translate:-5px 0;rotate:-14deg}75%{translate:5px 0;rotate:14deg}}
+@keyframes dfxBob{50%{translate:0 5px}}
+/* 擲硬幣的按鈕：按下去縮一下，硬幣在空中時亮著；落地後旁邊的結果閃一下 */
+.btn[data-a=coin]{transition:transform .16s cubic-bezier(.23,1,.32,1),border-color .16s ease,background-color .16s ease}
+.btn[data-a=coin]:active{transform:scale(.95)}
+.btn[data-a=coin].ctossing{border-color:#f5b041;background:#3a2c12;color:#f5b041;cursor:default}
+.btn[data-a=coin].ctossing:active{transform:none}
+.btn[data-a=coin].ctossing img{opacity:.25}
+.bcoin{padding:2px 8px 2px 2px;border-radius:99px}
+.bcoin.cnew{animation:coinNew 1.4s cubic-bezier(.23,1,.32,1)}
+@keyframes coinNew{0%,45%{background-color:rgba(245,176,65,.4);box-shadow:0 0 0 2px #f5b041}0%{transform:scale(1.12)}}
+.btn.ctossing~.bcoin{opacity:.25}

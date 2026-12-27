@@ -17,6 +17,7 @@ function env(c,t,peak,dur,atk=.004){ const g=c.createGain(); g.gain.setValueAtTi
 function tone(c,out,t,f0,f1,dur,peak,type='triangle'){ const o=c.createOscillator(), g=env(c,t,peak,dur); o.type=type; o.frequency.setValueAtTime(f0,t); if(f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8); o.connect(g).connect(out); o.start(t); o.stop(t+dur+.02); }
 function hiss(c,out,t,f0,f1,dur,peak,q=.8){ const n=noise(c), f=c.createBiquadFilter(), g=env(c,t,peak,dur); f.type='bandpass'; f.Q.value=q; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+dur); n.connect(f).connect(g).connect(out); n.start(t,Math.random()*.4); n.stop(t+dur+.02); }
 const slap=(c,o,t)=>{ hiss(c,o,t,900,4200,.09,.22); hiss(c,o,t+.08,2400,700,.08,.5); tone(c,o,t+.08,170,70,.13,.5,'sine'); }; // 唰、啪：卡片放到桌上
+const clink=(c,o,t,v)=>{ [1870,2790,4130].forEach((f,i)=>tone(c,o,t,f,f,.2-i*.04,v/(i+1),'sine')); hiss(c,o,t,3200,1200,.04,v); }; // 金屬碰桌面
 const SFX={
   play:slap,                                                                                             // 放寶可夢
   use:(c,o,t)=>{ slap(c,o,t); [784,1175].forEach((f,i)=>tone(c,o,t+.14+i*.07,f,f,.22,.13)); },            // 使用訓練家卡
@@ -24,6 +25,8 @@ const SFX={
   evolve:(c,o,t)=>{ slap(c,o,t); [523,659,784,1047,1319].forEach((f,i)=>tone(c,o,t+.1+i*.075,f,f,.32,.15)); hiss(c,o,t+.1,800,7000,.5,.08); },
   stadium:(c,o,t)=>{ slap(c,o,t); [196,294,392].forEach(f=>tone(c,o,t+.1,f,f,.7,.13)); },
   attack:(c,o,t)=>{ hiss(c,o,t,500,3500,.16,.35); hiss(c,o,t+.15,1800,200,.28,.7); tone(c,o,t+.15,200,45,.32,.7,'sine'); },
+  coinUp:(c,o,t)=>{ [2100,3170].forEach(f=>tone(c,o,t,f,f*1.06,.5,.12,'sine')); hiss(c,o,t,2500,6000,.06,.12); },  // 彈起硬幣
+  coinHit1:(c,o,t)=>clink(c,o,t,.34), coinHit2:(c,o,t)=>clink(c,o,t,.18), coinHit3:(c,o,t)=>clink(c,o,t,.09),      // 落地，一下比一下輕
   ko:(c,o,t)=>{ [440,349,262,175].forEach((f,i)=>tone(c,o,t+i*.12,f,f*.94,.24,.2)); tone(c,o,t+.48,110,40,.4,.5,'sine'); },
 };
 function sfx(k){
