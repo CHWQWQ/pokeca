@@ -396,3 +396,22 @@ dialog.bdrag::backdrop{background:rgba(0,0,0,.12)}
 /* 丟棄能量／道具視窗：回手牌的按鈕另外一排 */
 dialog .bsb.back button{background:#1f1d3d;color:#b3a8ff}
 dialog .bsnote{margin:6px 0 0;min-height:1.8em;color:#6ee79a;font-size:14px;font-weight:700;text-align:left}
+/* 指定對手的寶可夢：閃兩下 */
+.bping{position:absolute;left:50%;top:0;z-index:5;width:100%;aspect-ratio:299/418;translate:-50% 0;border-radius:8px;background:rgba(255,214,102,.45);box-shadow:0 0 0 4px #ffd666,0 0 34px 10px rgba(255,190,60,.85);pointer-events:none;opacity:0}
+.bslot:has(>.bping){z-index:5}
+.bmenu.mgrid button.mping{background:#3a2c12;color:#f5b041;font-weight:800;text-align:center}
+/* 選卡視窗：看卡片效果 */
+dialog .bpc .bpeek{position:absolute;right:5px;top:5px;z-index:2;width:30px;height:30px;margin:0;padding:6px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(10,10,16,.85);cursor:pointer}
+.bpeek svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+dialog .bpc .bpeek:hover{background:#5b4bd6}
+.cpeek{position:fixed;inset:0;margin:auto;width:min(680px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px);overflow-y:auto;padding:20px;border:1px solid #4b44a8;border-radius:16px;background:#17171f;color:#e4e4ea;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 24px 70px rgba(0,0,0,.8);display:grid;grid-template-columns:260px 1fr;gap:22px;text-align:left}
+dialog .cpeek>img{width:100%;margin:0;border-radius:10px}
+dialog .cpeek h3{font-size:22px;text-align:left}
+dialog .cpeek p{margin:6px 0 0;font-size:15px;line-height:1.7;color:#e4e4ea}
+dialog .cpeek .cpf{color:#a9a9b8;font-size:13px}
+.cps{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#1f1f28}
+.cps b{color:#f5b041;font-size:16px}
+.cps small{color:#a9a9b8}
+.cps strong{float:right;font-size:17px}
+dialog .cpeek .cpx{width:100%;margin:14px 0 0}
+@media (max-width:767px){ .cpeek{grid-template-columns:1fr;gap:12px} dialog .cpeek>img{width:170px;margin:0 auto} }

@@ -152,7 +152,7 @@ function allowed(t){
     case 'ready': return p==='setup'&&!B.oppReady;
     case 'turn': case 'attack': return play&&B.turn==='op'; // 只有輪到對手時，他才能攻擊或結束回合
     case 'atkdone': return play&&!!B.atkOut&&!B.atkOut.done;
-    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': case 'ability': case 'deck': case 'disc': case 'att': return play;
+    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': case 'ability': case 'deck': case 'disc': case 'att': case 'ping': return play;
     case 'rematch': return p==='over'&&!B.rem.op;
     case 'side': case 'log': case 'chat': case 'coin': case 'reveal': case 'sfx': return p!=='lobby';
   }
@@ -180,6 +180,7 @@ function onData(m){
       sfx('attack'); renderMid(); openAtk(); break;
     case 'sfx': sfx(String(m.k)); break;
     case 'deck': case 'disc': onPileFx(m.t,m); break;
+    case 'ping': { const s=findSt(num(m.sid,1e8)); if(!s||performance.now()-pinged<PING*.8) break; pinged=performance.now(); showPing(true,s.sid); toast(`${B.oppName} 指定了你的 ${cn(topOf(s))}`); break; }
     case 'att': if(Object.hasOwn(AFX,String(m.k))) showAtt(false,num(m.sid,1e8),String(m.k),num(m.id,1e8),num(m.n,60)||1); break;
     case 'ability': showAbility(num(m.id,1e8),String(m.name||'').slice(0,30),B.oppName); break;
     case 'dmg': { const s=findSt(num(m.sid,1e8)), n=Math.max(-500,Math.min(500,Math.trunc(+m.n)||0)); if(B.phase!=='play'||!s||!n) break;
@@ -411,13 +412,26 @@ const DISCFX={
   show:[DFX.take[0],n=>`公開${n}張`], lost:[DFX.drop[0],n=>`放逐${n}張`],
 };
 const LOOKS=['search','ltop','lbot','look'];
+// 指定對手的一隻寶可夢（例如想把牠拉到戰鬥場）：雙方畫面上那隻都閃兩下
+const PING=1200; let pingAt=-1e9, pinged=-1e9;
+function showPing(mine,sid){
+  const g=document.createElement('span'); g.className='bping'; g.setAttribute('aria-hidden','true');
+  attTags.filter(x=>x.ping).forEach(x=>x.g.remove()); attTags=attTags.filter(x=>!x.ping);
+  const x={mine,sid,g,ping:true}; attTags.push(x); paintAtt(); // 用同一個元件貼回去，閃到一半重畫桌面也不會重來
+  g.animate(calm()?[{opacity:1},{opacity:1}]:[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.32},{opacity:0,offset:.5},{opacity:1,offset:.62},{opacity:1,offset:.82},{opacity:0}],{duration:PING,fill:'both'});
+  setTimeout(()=>{ g.remove(); attTags=attTags.filter(y=>y!==x); },PING); playSound('ok');
+}
+function ping(sid){
+  const s=B.opp&&[B.opp.active,...B.opp.bench].find(x=>x&&x.sid===sid); if(!s?.pk||B.phase!=='play'||!B.conn||performance.now()-pingAt<PING) return;
+  pingAt=performance.now(); send({t:'ping',sid}); showPing(false,sid); act(`指定了 ${B.oppName} 的 ${cn(topOf(s))}`);
+}
 // 從寶可夢身上拿走能量、道具：雙方都在那隻寶可夢上看到圖案和卡名，2 秒後消失
 const AFX={drop:['丟棄',DFX.drop[0]],hand:['回手牌',DFX.take[0]]};
 let attTags=[];
 function showAtt(mine,sid,k,id,n){
   const g=document.createElement('span'), t=`${AFX[k][0]} ${cn(id)}${n>1?`×${n}`:''}`; g.className=`bdfx batx dk-${k==='drop'?'drop':'take'}`; g.setAttribute('role','status');
   g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${AFX[k][1]}</svg><b>${esc(t)}</b>`;
-  attTags=attTags.filter(x=>{ const same=x.mine===mine&&x.sid===sid; if(same) x.g.remove(); return !same; }); const x={mine,sid,g}; attTags.push(x);
+  attTags=attTags.filter(x=>{ const same=!x.ping&&x.mine===mine&&x.sid===sid; if(same) x.g.remove(); return !same; }); const x={mine,sid,g}; attTags.push(x);
   setTimeout(()=>{ g.remove(); attTags=attTags.filter(y=>y!==x); },2000); paintAtt();
 }
 function paintAtt(){ attTags.forEach(x=>{ const c=document.querySelector(`#${x.mine?'meSide':'oppSide'} .bst[data-sid="${x.sid}"]`); if(c) c.closest('.bslot').append(x.g); else x.g.remove(); }); }
@@ -675,6 +689,7 @@ $('table').addEventListener('contextmenu',e=>{ if(!B.S||dlg.open) return; const 
   if(SEL&&e.target.closest('#meHand')){ e.preventDefault(); const i=h?+h.dataset.i:-1; if(h&&!SEL.on.includes(i)){ SEL.on=[i]; SEL.last=i; paintSel(); } if(!SEL.on.length) return;
     return showMenu(atMouse(e),`選好的 ${SEL.on.length} 張手牌`,[...Object.entries(MANY).map(([k,[t]])=>({label:t,fn:()=>doMany(k)})),{sep:true},{label:'取消選取',fn:()=>{ SEL=null; }}]); }
   if(h){ e.preventDefault(); return handMenu(atMouse(e),+h.dataset.i); }
+  const q=e.target.closest('[data-a=ost]'); if(q&&B.phase==='play'){ e.preventDefault(); closeMenu(); return ping(+q.dataset.sid); } // 對手的寶可夢：右鍵直接指定
   const b=e.target.closest('[data-a=st],[data-a=ost],[data-a=deck],[data-a=show]'); if(b){ e.preventDefault(); b.click(); }
 });
 // 視窗裡的右鍵選單（視窗外面的選單會被視窗蓋住，所以另外放進視窗）
@@ -825,6 +840,23 @@ dlg.addEventListener('click',e=>{ if(e.target===dlg&&dlg.classList.contains('bmi
 // ---------- 選卡視窗（牌庫、棄牌區、放逐區） ----------
 // drag：{arr, from, at, onTake, cut} → 視窗裡的卡可以直接拖到桌上（例如從牌庫拖到戰鬥場）
 // 點卡片可以選好幾張，再按右鍵（或「動作…」）一起處理（照點選的順序；back:true 的動作反過來做，第 1 張才會在最上面）
+// 在選卡視窗裡看一張卡的大圖和效果：疊在視窗上面，關掉後選好的卡和捲動位置都還在
+let peekEl=null;
+const closePeek=()=>{ peekEl?.remove(); peekEl=null; };
+async function peek(id){
+  closeCtx(); closePeek(); const c=card(id), el=peekEl=document.createElement('div'); el.className='cpeek'; el.popover='manual'; el.setAttribute('role','dialog'); el.setAttribute('aria-label',`${cn(id)} 的效果`);
+  const show=(d,load)=>{ const tv=o=>o?`${(o.types||[]).join('、')} ${o.value||''}`.trim():'';
+    const facts=[c.hp&&`HP ${c.hp}`,c.types?.length&&[].concat(c.types).join('、'),d.weakness&&`弱點 ${tv(d.weakness)}`,d.resistance&&`抵抗力 ${tv(d.resistance)}`,d.retreat_cost!=null&&c.cat===0&&`撤退 ${d.retreat_cost}`].filter(Boolean);
+    el.innerHTML=`${img(id).replace(' loading="lazy"','')}<div class="cpt"><h3>${esc(cn(id))}</h3>${facts.length?`<p class="cpf">${facts.map(esc).join('　')}</p>`:''}
+      ${(d.skills||[]).map(s=>`<div class="cps">${s.name?`<b>${esc(s.name)}</b>`:''}${s.cost?.length?`<small>（${s.cost.map(esc).join('・')}）</small>`:''}${s.damage?`<strong>${esc(s.damage)}</strong>`:''}${s.effect?`<p>${esc(s.effect)}</p>`:''}</div>`).join('')||`<p class="cpf">${load?'讀取中…':'這張卡沒有效果文字'}</p>`}
+      <button type="button" class="cpx">關閉</button></div>`;
+    el.querySelector('.cpx').onclick=closePeek; };
+  show({},true); dlg.append(el); el.showPopover(); el.querySelector('.cpx').focus({preventScroll:true});
+  const d=await loadDetail(c.base??id); if(peekEl!==el) return; show(d||{},false); el.querySelector('.cpx').focus({preventScroll:true});
+}
+document.addEventListener('pointerdown',e=>{ if(peekEl&&!peekEl.contains(e.target)){ closePeek(); e.stopPropagation(); swallow={t:Date.now(),el:e.target}; } },true); // 點外面只關掉這張，不會順便選到卡
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&peekEl){ e.preventDefault(); e.stopPropagation(); closePeek(); } },true);
+dlg.addEventListener('close',closePeek);
 function picker(title,getList,actions,note='',drag=null){
   if(drag) note=(note?note+'　':'')+'也可以把卡直接拖到桌上（戰鬥場、備戰區、公開區…）';
   if(actions.length) note='點卡片或用滑鼠拉框選好幾張，再按右鍵選要做什麼。'+note;
@@ -834,19 +866,21 @@ function picker(title,getList,actions,note='',drag=null){
   const draw=()=>{ const list=getList(), top=dlg.open&&dlg.querySelector('.bpick')?.scrollTop||0; sel=[];
     dlg.innerHTML=`<h3 class="dchead">${esc(title)}</h3>${note?`<p class="dcsub">${esc(note)}</p>`:''}
       ${actions.length&&list.length?`<div class="bpsel"><b></b><button type="button" data-act>動作…</button><button type="button" data-all>全選／取消</button></div>`:''}
-      <div class="bpick">${list.map(({id,k})=>`<div class="bpc" data-s="${k}"${drag?` data-drag="pick" data-k="${k}"`:''}>${actions.length?`<span class="bpi" role="checkbox" tabindex="0" aria-label="${esc(cn(id))}">${img(id)}</span>`:img(id)}<small>${esc(cn(id))}</small>
+      <div class="bpick">${list.map(({id,k})=>`<div class="bpc" data-s="${k}"${drag?` data-drag="pick" data-k="${k}"`:''}>${actions.length?`<span class="bpi" role="checkbox" tabindex="0" aria-label="${esc(cn(id))}">${img(id)}</span>`:img(id)}<button type="button" class="bpeek" data-peek="${id}" title="看卡片效果" aria-label="看 ${esc(cn(id))} 的效果"><svg viewBox="0 0 24 24" aria-hidden="true">${DFX.search[0]}</svg></button><small>${esc(cn(id))}</small>
         ${actions.map((a,j)=>`<button class="btn sm" type="button" data-k="${k}" data-j="${j}">${a.label}</button>`).join('')}</div>`).join('')||'<p class="bnone">沒有卡</p>'}</div>
       <button type="button" id="bpClose">關閉</button>`;
     dlg.querySelector('#bpClose').onclick=()=>{ dlg.close(); };
+    dlg.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>peek(+b.dataset.peek));
+    if(!actions.length) dlg.querySelectorAll('.bpc').forEach(c=>c.onclick=c.oncontextmenu=e=>{ e.preventDefault(); if(!e.target.closest('button')) c.querySelector('[data-peek]').click(); }); // 只能看的（對手的棄牌區）：點卡片就看效果
     dlg.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{ actions[+b.dataset.j].fn(+b.dataset.k); commit(); draw(); });
     if(actions.length&&list.length){
       dlg.querySelectorAll('.bpi').forEach(p=>{ const k=+p.parentElement.dataset.s, t=()=>{ sel.includes(k)?sel=sel.filter(x=>x!==k):sel.push(k); paint(); };
         p.onclick=t; p.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); t(); } }; });
       dlg.querySelector('[data-all]').onclick=()=>{ sel=sel.length===list.length?[]:[...sel,...list.map(x=>x.k).filter(k=>!sel.includes(k))]; paint(); };
       const run1=a=>{ const q=a.back?[...sel].reverse():[...sel]; q.forEach((k,i)=>a.fn(k-q.slice(0,i).filter(x=>x<k).length)); commit(); draw(); }; // 前面拿走幾張，後面的位置就往前幾格
-      const open=(x,y)=>ctxMenu(x,y,`選好的 ${sel.length} 張`,actions.map(a=>({label:a.label,fn:()=>run1(a)})));
+      const open=(x,y,k=-1)=>ctxMenu(x,y,`選好的 ${sel.length} 張`,[...actions.map(a=>({label:a.label,fn:()=>run1(a)})),...(k>=0?[{label:'看卡片效果',fn:()=>peek(list.find(x=>x.k===k).id)}]:[])]);
       dlg.querySelector('[data-act]').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); open(r.left-4,r.bottom+4); };
-      dlg.querySelector('.bpick').oncontextmenu=e=>{ e.preventDefault(); const c=e.target.closest('.bpc'), k=c?+c.dataset.s:-1; if(c&&!sel.includes(k)){ sel=[k]; paint(); } if(sel.length) open(e.clientX,e.clientY); };
+      dlg.querySelector('.bpick').oncontextmenu=e=>{ e.preventDefault(); const c=e.target.closest('.bpc'), k=c?+c.dataset.s:-1; if(c&&!sel.includes(k)){ sel=[k]; paint(); } if(sel.length) open(e.clientX,e.clientY,k); };
       paint();
     }
     dlg.querySelector('.bpick').scrollTop=top;
@@ -897,7 +931,7 @@ function askRange(){
   dlg.showModal(); $('rgB').focus(); $('rgB').select();
 }
 function openPile(name,arr,mine){
-  if(!mine) return picker(`${B.oppName} 的${name}`,()=>listOf(arr),[]);
+  if(!mine) return picker(`${B.oppName} 的${name}`,()=>listOf(arr),[],'點卡片可以看效果');
   const fx=arr===B.S.discard?discFx:()=>{}; fx('look');
   picker(`你的${name}`,()=>listOf(arr),[
     {label:'加入手牌',fn:k=>{ const id=arr.splice(k,1)[0]; B.S.hand.push(id); fx('take'); act(`把${name}的 ${cn(id)} 加入手牌`); }},
@@ -1009,7 +1043,7 @@ function oppMenu(sid){
   const s=B.opp&&[B.opp.active,...B.opp.bench].find(x=>x&&x.sid===sid), el=slotEl(false,sid); if(!s||!s.pk||!el) return closeMenu();
   const top=topOf(s), c=card(top), info={label:'看卡片資料',cls:'mfull',fn:()=>openCard(c.base??top)};
   if(B.phase!=='play'||!B.conn) return openCard(c.base??top);
-  showMenu(el,`對方的 ${cn(top)}　受傷 ${s.dmg}${c.hp?`　HP ${Math.max(0,c.hp-s.dmg)}/${c.hp}`:''}`,[...(s.att.length?[{note:`附加：${attText(s)}`}]:[]),{head:'放傷害指示物'},
+  showMenu(el,`對方的 ${cn(top)}　受傷 ${s.dmg}${c.hp?`　HP ${Math.max(0,c.hp-s.dmg)}/${c.hp}`:''}`,[...(s.att.length?[{note:`附加：${attText(s)}`}]:[]),{label:'指定這隻（閃兩下）',cls:'mfull mping',fn:()=>ping(sid)},{head:'放傷害指示物'},
     ...DMG_STEPS.map(n=>({label:dmgLabel(n),off:n<0&&!s.dmg,keep:true,fn:()=>send({t:'dmg',sid,n})})),
     ...(B.opp.active===s?[{head:'特殊狀態'},...Object.entries({poison:'中毒',burn:'灼傷',...COND}).map(([k,t])=>{ const on=k==='poison'||k==='burn'?s.st[k]:s.st.cond===k; return {label:(on?'✓ ':'')+t,cls:on?'on':'',keep:true,fn:()=>send({t:'st',sid,k})}; }),
       {label:'解除',off:!ST_NAME(s.st),keep:true,fn:()=>send({t:'st',sid,k:'cure'})}]:[]),{sep:true},...(s.att.length||s.pk.length>1?[{label:'身上的卡／丟棄',cls:'mfull',fn:()=>openStrip({sid,mine:false})}]:[]),info],{grid:true,re:()=>oppMenu(sid)});
@@ -1331,7 +1365,7 @@ function endDrag(drop){
 document.addEventListener('pointerdown',e=>{
   if(e.button!==0||D||!B.S) return;
   const el=e.target.closest('[data-drag]'); if(!el||el.disabled) return;
-  if(e.target.closest('.bpc .btn')) return; // 視窗裡的按鈕照常按
+  if(e.target.closest('.bpc button')) return; // 視窗裡的按鈕照常按
   D={el,x0:e.clientX,y0:e.clientY,pid:e.pointerId,on:false,hot:null};
 });
 document.addEventListener('pointermove',e=>{
