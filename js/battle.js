@@ -112,8 +112,8 @@ function netError(e){
 // 一個房間只有一個位子：收到連線就先佔住，斷線、出錯，或逾時還沒打招呼才讓出來
 const SLOT_MS=15000;
 function attach(c){
-  const old=B.conn; B.conn=c; if(old&&old!==c) old.close();
-  c.on('open',()=>{ if(B.conn!==c) return c.close(); net(`已連線・房間 ${B.room}`,'ok'); send({t:'hello',name:B.name,deck:B.deck.list.length}); });
+  oppCoin={}; const old=B.conn; B.conn=c; if(old&&old!==c) old.close();
+  c.on('open',()=>{ if(B.conn!==c) return c.close(); net(`已連線・房間 ${B.room}`,'ok'); send({t:'hello',name:B.name,deck:B.deck.list.length}); if(skinGet('coinF')||skinGet('coinB')) sendCoin(); });
   c.on('data',m=>{ if(B.conn===c) onData(m); });
   c.on('close',()=>release(c));
   c.on('error',()=>{ if(!c.open) release(c); }); // 已經連上的，真的斷線時會另外收到 close
@@ -147,6 +147,7 @@ function allowed(t){
   if(t==='hello') return !greeted; // 每個連線只處理一次
   if(t==='full') return B.role==='guest'&&p==='lobby'&&!greeted;
   if(!greeted) return false;
+  if(t==='coins') return true;
   switch(t){
     case 'start': return B.role==='guest'&&(p==='lobby'||p==='over'&&B.rem.me&&B.rem.op);
     case 'ready': return p==='setup'&&!B.oppReady;
@@ -168,7 +169,8 @@ function onData(m){
     case 'side': B.opp=cleanSide(m.side); renderSide(false); renderMid(); if(menuRe) menuRe(); if(STRIP&&dlg.open) STRIP(); break;
     case 'log': addLog(String(m.text).slice(0,200),'op'); break;
     case 'chat': addLog(`${B.oppName}：${String(m.text).slice(0,80)}`,'chat'); playSound('flip'); break;
-    case 'coin': showCoin(m.r==='heads'?'heads':'tails',B.oppName); break;
+    case 'coins': oppCoin={f:okCoin(m.f),b:okCoin(m.b)}; if(B.S) renderMid(); break;
+    case 'coin': showCoin(m.r==='heads'?'heads':'tails',B.oppName,false); break;
     case 'reveal': showReveal(ids(m.ids),String(m.why||'給你看的卡').slice(0,60)); break;
     case 'ready': B.oppReady=true; B.oppMull=num(m.mull); addLog(`${B.oppName} 準備好了`,'sys'); bothReady(); renderMid(); break;
     case 'turn': B.turn='me'; B.turnNo++; startMyTurn(); break;
@@ -203,15 +205,27 @@ function onData(m){
 }
 function hostStart(){ const hostFirst=Math.random()<.5; send({t:'start',first:hostFirst?'host':'guest'}); startGame(hostFirst?'me':'op'); }
 
-// ---------- 外觀：自己的圖片當牌背、桌面（只存在這台電腦，不會傳給對手） ----------
+// ---------- 外觀：自己的圖片當牌背、桌面（只存在這台電腦）、硬幣（會傳給對手，擲的時候雙方看到同一枚） ----------
 const SKIN={
   back:{t:'牌背',d:'牌庫、獎賞卡這些蓋著的卡',w:480,h:671,css:u=>({'--back':`${u} center/cover no-repeat border-box`,'--back-logo':'none'})},
   mat:{t:'桌面',d:'對戰桌的背景',w:1920,h:1200,css:u=>({'--mat':`linear-gradient(rgba(14,16,22,.45),rgba(14,16,22,.45)),${u} center/cover no-repeat`})}, // 蓋一層暗色，字才看得清楚
+  coinF:{t:'硬幣正面',d:'會裁成圓形',w:256,h:256,round:true},
+  coinB:{t:'硬幣反面',d:'沒選就用正面的灰色版',w:256,h:256,round:true},
 };
-const skinKey=k=>'pokeca.skin.'+k, skinGet=k=>{ const v=localStorage.getItem(skinKey(k)); return v&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)?v:null; };
+const okImg=v=>typeof v==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)?v:null;
+const skinKey=k=>'pokeca.skin.'+k, skinGet=k=>okImg(localStorage.getItem(skinKey(k)));
+// 硬幣圖案：誰擲的就用誰的。oppCoin 是對手傳來的，只收格式正確、不太大的圖
+const COIN0=MK+'coin_front.webp', COIN_MAX=3e5;
+let oppCoin={};
+const okCoin=v=>typeof v==='string'&&v.length<=COIN_MAX?okImg(v):null;
+const sendCoin=()=>send({t:'coins',f:skinGet('coinF'),b:skinGet('coinB')});
+function coinImg(mine,tails,cls=''){
+  const f=mine?skinGet('coinF'):oppCoin.f, b=mine?skinGet('coinB'):oppCoin.b;
+  return `<img class="${cls}${tails&&b?' own':''}" src="${(tails&&b)||f||COIN0}" alt="">`; // 自己選的反面不用再變灰
+}
 function paintSkin(){
   const st=document.documentElement.style;
-  for(const k in SKIN){ const v=skinGet(k); for(const [p,x] of Object.entries(SKIN[k].css(`url("${v}")`))) v?st.setProperty(p,x):st.removeProperty(p); }
+  for(const k in SKIN){ if(!SKIN[k].css) continue; const v=skinGet(k); for(const [p,x] of Object.entries(SKIN[k].css(`url("${v}")`))) v?st.setProperty(p,x):st.removeProperty(p); }
 }
 // 縮小再存：牌背裁成卡片比例，桌面最長 1920，檔案才不會塞爆瀏覽器的儲存空間
 async function loadSkin(k,file){
@@ -219,19 +233,21 @@ async function loadSkin(k,file){
   try{
     im.src=url; await im.decode();
     const iw=im.naturalWidth||w, ih=im.naturalHeight||h, cv=document.createElement('canvas'), g=cv.getContext('2d');
-    if(k==='back'){ cv.width=w; cv.height=h; const r=Math.max(w/iw,h/ih); g.drawImage(im,(w-iw*r)/2,(h-ih*r)/2,iw*r,ih*r); }
+    if(k==='back'||SKIN[k].round){ if(SKIN[k].round){ cv.width=w; cv.height=h; g.beginPath(); g.arc(w/2,h/2,w/2,0,7); g.clip(); } else { cv.width=w; cv.height=h; } const r=Math.max(w/iw,h/ih); g.drawImage(im,(w-iw*r)/2,(h-ih*r)/2,iw*r,ih*r); }
     else { const r=Math.min(1,w/iw,w/ih); cv.width=Math.max(1,Math.round(iw*r)); cv.height=Math.max(1,Math.round(ih*r)); g.drawImage(im,0,0,cv.width,cv.height); }
     let data=cv.toDataURL('image/webp',.85); if(data.length>2e6) data=cv.toDataURL('image/webp',.6);
+    if(SKIN[k].round&&!okCoin(data)){ toast('這張圖太大，請換一張'); return false; }
     try{ localStorage.setItem(skinKey(k),data); }catch(e){ toast('瀏覽器的儲存空間不夠，請換小一點的圖'); return false; }
-    paintSkin(); toast(`${SKIN[k].t}換好了`); return true;
+    paintSkin(); coinChanged(k); toast(`${SKIN[k].t}換好了`); return true;
   }catch(e){ toast('這個檔案不是可以用的圖片'); playSound('err'); return false; }
   finally{ URL.revokeObjectURL(url); }
 }
+function coinChanged(k){ if(!SKIN[k].round) return; sendCoin(); if(B.S) renderMid(); } // 對戰中換也馬上生效
 function openSkin(){
   if(dlg.open) return;
   const draw=()=>{
-    dlg.innerHTML=`<h3 class="dchead">換牌背／桌面</h3><p class="dcsub">選一張圖片就會自動套用，也可以把圖片拖到框框裡。圖片只存在這台電腦，對手看不到。</p>
-      <div class="bskin">${Object.entries(SKIN).map(([k,o])=>`<div class="bskc" data-sk="${k}"><label class="bskp ${k}"><input type="file" accept="image/*" aria-label="選${o.t}圖片">${k==='back'?'<span class="bback"></span>':'<span class="bskm"></span>'}</label>
+    dlg.innerHTML=`<h3 class="dchead">換牌背／桌面／硬幣</h3><p class="dcsub">選一張圖片就會自動套用，也可以把圖片拖到框框裡。牌背和桌面只有自己看得到；<b>硬幣的圖會傳給對手</b>，你擲的時候雙方都看到。</p>
+      <div class="bskin">${Object.entries(SKIN).map(([k,o])=>`<div class="bskc" data-sk="${k}"><label class="bskp ${k}"><input type="file" accept="image/*" aria-label="選${o.t}圖片">${k==='back'?'<span class="bback"></span>':o.round?coinImg(true,k==='coinB',k==='coinB'?'cgray':''):'<span class="bskm"></span>'}</label>
         <b>${o.t}</b><small>${o.d}</small><div class="bskb"><button type="button" class="btn sm" data-pick>選圖片</button><button type="button" class="btn sm" data-reset ${skinGet(k)?'':'disabled'}>恢復預設</button></div></div>`).join('')}</div>
       <button type="button" id="skOk">完成</button>`;
     dlg.querySelector('#skOk').onclick=()=>dlg.close();
@@ -239,7 +255,7 @@ function openSkin(){
       const use=async f=>{ if(f&&await loadSkin(k,f)&&dlg.querySelector('.bskin')) draw(); inp.value=''; };
       inp.onchange=()=>use(inp.files[0]);
       el.querySelector('[data-pick]').onclick=()=>inp.click();
-      el.querySelector('[data-reset]').onclick=()=>{ localStorage.removeItem(skinKey(k)); paintSkin(); draw(); };
+      el.querySelector('[data-reset]').onclick=()=>{ localStorage.removeItem(skinKey(k)); paintSkin(); coinChanged(k); draw(); };
       el.ondragover=e=>{ e.preventDefault(); el.classList.add('hot'); }; el.ondragleave=()=>el.classList.remove('hot');
       el.ondrop=e=>{ e.preventDefault(); el.classList.remove('hot'); use(e.dataTransfer.files[0]); };
     });
@@ -253,8 +269,8 @@ document.querySelectorAll('[data-skin]').forEach(b=>b.addEventListener('click',o
 // ---------- 擲硬幣 ----------
 // 像從桌子正上方看：拋起來會變大、影子變淡，落地彈兩下再晃一晃躺平。軌跡先算好再交給瀏覽器播，桌面忙的時候也不會卡
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const coinBody=()=>`<div class="ctoss"><i class="cshadow"></i><div class="cbody">${Array.from({length:9},(_,i)=>`<i class="cedge" style="transform:translateZ(${i-4}px)"></i>`).join('')}
-  <div class="cface"><img src="${MK}coin_front.webp" alt=""><i></i></div><div class="cface cback"><img src="${MK}coin_front.webp" alt=""><i></i></div></div></div>`;
+const coinBody=mine=>`<div class="ctoss"><i class="cshadow"></i><div class="cbody">${Array.from({length:9},(_,i)=>`<i class="cedge" style="transform:translateZ(${i-4}px)"></i>`).join('')}
+  <div class="cface">${coinImg(mine,false)}<i></i></div><div class="cface cback">${coinImg(mine,true)}<i></i></div></div></div>`;
 function tossFrames(heads,H,T){
   // 每段：開始時間、長度、高度、角度從哪到哪（最後一定停在正面 0 度或反面 180 度）
   const F=360*5+(heads?0:180), t0=.11, segs=[[t0,T,H,0,F-200],[t0+T,T*.4,H*.16,F-200,F-14],[t0+T*1.4,T*.2,H*.04,F-14,F+9]], land=t0+T*1.6, end=land+.55;
@@ -288,7 +304,7 @@ function coinIntro(){
   const mine=B.first==='me', heads=mine===(B.role==='host');
   const host=B.role==='host'?B.name:B.oppName, guest=B.role==='host'?B.oppName:B.name;
   const el=document.createElement('div'); el.className='cintro'; el.setAttribute('role','status');
-  el.innerHTML=`<p class="cint">擲硬幣決定先後攻</p>${coinBody()}
+  el.innerHTML=`<p class="cint">擲硬幣決定先後攻</p>${coinBody(B.role==='host')}
     <p class="cinr">正面：${esc(host)} 先攻　反面：${esc(guest)} 先攻</p>`;
   let ct=null, t2=0;
   const show=()=>{ if(el.classList.contains('done')) return; el.classList.add('done'); t2=setTimeout(end,3500); playSound('ok');
@@ -540,7 +556,7 @@ const A={
     if(!B.S.prize.length&&B.phase==='play'){ gameOver('me','拿完全部獎賞卡'); send({t:'over',winner:'me',why:`${B.name} 拿完全部獎賞卡`}); } },
   stadiumOff(){ if(!B.stadium||B.stadium.owner!=='me') return; toDisc([B.stadium.id],'drop','stadium'); act(`把競技場 ${cn(B.stadium.id)} 丟到棄牌區`); B.stadium=null; send({t:'stadium',id:null}); },
   concede(){ if(!confirm('確定要認輸嗎？')) return; act('認輸'); gameOver('op','認輸'); send({t:'over',winner:'op',why:`${B.name} 認輸`}); },
-  coin(){ if(tossing) return toast('等硬幣停下來再擲'); const r=Math.random()<.5?'heads':'tails'; send({t:'coin',r}); showCoin(r,B.name); },
+  coin(){ if(tossing) return toast('等硬幣停下來再擲'); const r=Math.random()<.5?'heads':'tails'; send({t:'coin',r}); showCoin(r,B.name,true); },
   // 公開區
   showFlip(k){ const e=B.S.show[k]; if(!e||e.open&&held3([e])) return; e.open=!e.open; if(e.open) e.at=performance.now(); act(e.open?`翻開公開區的卡給對手看：${cn(e.id)}`:'把公開區的 1 張卡蓋回去'); },
   showAllOpen(){ const n=B.S.show.filter(e=>!e.open); n.forEach(e=>{ e.open=true; e.at=performance.now(); }); if(n.length) act(`翻開公開區的卡給對手看：${n.map(e=>cn(e.id)).join('、')}`); },
@@ -740,13 +756,13 @@ function renderMid(){
   }
   el.innerHTML=`<div class="bstad" data-drop="stadium">${st?`<button class="bst" type="button" data-a="stadium"${st.owner==='me'&&B.phase==='play'?' data-drag="stadium"':''} data-id="${st.id}" title="${esc(cn(st.id))}">${img(st.id)}</button><small>競技場（${st.owner==='me'?'你':esc(B.oppName)}）</small>`:'<div class="bslot empty">競技場</div>'}</div>
     <div class="bctl">${ctl}</div>
-    <div class="btools"><button class="btn${tossing?' ctossing':''}" type="button" data-a="coin" ${B.phase==='lobby'?'disabled':''}><img src="${MK}coin_front.webp" alt="">擲硬幣</button>
+    <div class="btools"><button class="btn${tossing?' ctossing':''}" type="button" data-a="coin" ${B.phase==='lobby'?'disabled':''}>${coinImg(true,false)}擲硬幣</button>
       <button class="btn" type="button" data-a="concede" ${B.phase==='play'?'':'disabled'}>認輸</button>
       <div class="bcoin" id="bCoin">${coinHtml()}</div></div>`;
   if(D&&D.on) markZones();
 }
 // 最後一次擲硬幣的結果：中間這列重畫時也要留著
-const coinHtml=()=>B.coin?`<img class="${B.coin.r}" src="${MK}coin_front.webp" alt=""><b>${B.coin.r==='heads'?'正面':'反面'}</b><small>${esc(B.coin.who)}</small>`:'';
+const coinHtml=()=>B.coin?`${coinImg(B.coin.mine,B.coin.r==='tails',B.coin.r)}<b>${B.coin.r==='heads'?'正面':'反面'}</b><small>${esc(B.coin.who)}</small>`:'';
 function render(){ if(!B.S) return; renderSide(true); renderSide(false); renderHand(); renderMid(); }
 // 對戰時整張桌面要剛好放進一個畫面：每一列的高度都只由 --bc 決定（見 battle.css），
 // 所以只在開局和視窗改變時找一次放得下的最大卡片寬度，對戰中大小不會變（手機維持可以捲動的版面）
@@ -783,16 +799,16 @@ const coinBusy=on=>document.querySelector('[data-a=coin]')?.classList.toggle('ct
 // 一次只擲一枚：硬幣停好、結果看得清楚之後才能再擲（雙方共用）。對手的硬幣剛好同時到就排隊，不會蓋掉
 let tossing=null;            // 現在這一枚：{landed, drop}
 let coinQ=[], logQ=[];       // 等著播的硬幣；硬幣在空中時先收著的紀錄（落地後照順序寫，才不會先破梗也不會打斷動畫）
-function showCoin(r,who){
-  if(tossing){ if(coinQ.length<10) coinQ.push([r,who]); return; }
+function showCoin(r,who,mine){
+  if(tossing){ if(coinQ.length<10) coinQ.push([r,who,mine]); return; }
   document.querySelectorAll('.cfly').forEach(x=>x.remove());
   const el=document.createElement('div'), ts=[]; el.className='cfly'; el.setAttribute('role','status'); el.popover='manual';
-  el.innerHTML=`${coinBody()}<p class="cres"></p>`; document.body.append(el); el.showPopover(); coinBusy(true);
+  el.innerHTML=`${coinBody(mine)}<p class="cres"></p>`; document.body.append(el); el.showPopover(); coinBusy(true);
   const me=tossing={landed:false,drop:()=>{ ct.kill(); ts.forEach(clearTimeout); el.remove(); tossing=null; coinQ=[]; logQ=[]; coinBusy(false); }};
   const ct=toss(el,r==='heads',Math.min(170,innerHeight*.24),.85,()=>{
     me.landed=true; const t=r==='heads'?'正面':'反面', s=$('bCoin'), q=logQ; logQ=[];
     addLog(`${who} 擲硬幣：${t}`,'sys'); q.forEach(x=>addLog(...x));
-    B.coin={r,who}; if(s){ s.innerHTML=coinHtml(); s.classList.remove('cnew'); void s.offsetWidth; s.classList.add('cnew'); }
+    B.coin={r,who,mine}; if(s){ s.innerHTML=coinHtml(); s.classList.remove('cnew'); void s.offsetWidth; s.classList.add('cnew'); }
     el.querySelector('.cres').innerHTML=`<b>${t}</b><small>${esc(who)}</small>`; el.classList.add('done');
     ts.push(setTimeout(()=>{ tossing=null; coinBusy(false); const n=coinQ.shift(); if(n) showCoin(...n); },500),setTimeout(()=>el.classList.add('bye'),1100),setTimeout(()=>el.remove(),1350));
   });

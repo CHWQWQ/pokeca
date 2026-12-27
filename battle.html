@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="css/style.css">
 <script>try{if(sessionStorage.getItem("pokeca.pagefx")||(performance.getEntriesByType("navigation")[0]||{}).type==="reload")document.documentElement.classList.add("pfx")}catch(e){}</script>
 <!-- 改了 battle 的樣式或程式，就把 v= 後面換掉，瀏覽器才會抓新的 -->
-<link rel="stylesheet" href="css/battle.css?v=20261228-18">
+<link rel="stylesheet" href="css/battle.css?v=20261228-19">
 </head>
 <body class="ready">
 
@@ -83,7 +83,7 @@
           </div>
           <div class="lstep lhelp">
             <h3><span>?</span>怎麼玩</h3>
-            <p><button class="btn" type="button" data-skin>換牌背／桌面圖片</button></p>
+            <p><button class="btn" type="button" data-skin>換牌背／桌面／硬幣圖片</button></p>
             <ul>
               <li>這是「手動桌面」：像真的在桌上打牌，抽牌、出牌、放傷害指示物都由自己操作，<b>程式不判定招式效果</b>，規則請雙方自己遵守。</li>
               <li>每個人只動自己這一邊：攻擊時點自己戰鬥場的寶可夢選招式，<b>對手的畫面會跳出傷害</b>，由對手確認（可以改數字、算弱點）後套用；擊倒對手後自己點獎賞卡，確認後拿牌。</li>
@@ -126,7 +126,7 @@
           </div>
           <aside class="blog" id="bLogBox" aria-label="對戰紀錄">
             <div class="blogh"><b>對戰紀錄</b><span id="bRoomTag"></span><button class="bclose" type="button" data-a="log" aria-label="關閉紀錄">×</button></div>
-            <div class="blogt"><button class="btn sm" type="button" data-skin>換牌背／桌面</button><button class="btn sm" type="button" data-a="leave">離開對戰</button><button class="btn sm" type="button" data-snd="sfx">音效：<span>開</span></button><button class="btn sm" type="button" data-snd="bgm">音樂：<span>開</span></button><label class="bvol">音樂音量<input id="bVol" type="range" min="0" max="100" step="5" value="40"></label></div>
+            <div class="blogt"><button class="btn sm" type="button" data-skin>換牌背／桌面／硬幣</button><button class="btn sm" type="button" data-a="leave">離開對戰</button><button class="btn sm" type="button" data-snd="sfx">音效：<span>開</span></button><button class="btn sm" type="button" data-snd="bgm">音樂：<span>開</span></button><label class="bvol">音樂音量<input id="bVol" type="range" min="0" max="100" step="5" value="40"></label></div>
             <ol class="bloglist" id="bLog"></ol>
             <form class="bchat" id="bChat"><input id="bChatIn" maxlength="80" placeholder="傳訊息給對手…" autocomplete="off"><button class="btn" type="submit">送出</button></form>
           </aside>
@@ -162,7 +162,7 @@
 <script src="js/data/cards.js"></script>
 <script src="js/main.js"></script>
 <script src="js/vendor/peerjs-1.5.4.min.js"></script>
-<script src="js/battle-sound.js?v=20261228-18"></script>
-<script src="js/battle.js?v=20261228-18"></script>
+<script src="js/battle-sound.js?v=20261228-19"></script>
+<script src="js/battle.js?v=20261228-19"></script>
 </body>
 </html>

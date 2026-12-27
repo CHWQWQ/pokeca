@@ -82,7 +82,10 @@ button.bdid:disabled{cursor:default}
 .cface{position:absolute;inset:0;transform:translateZ(4.6px);backface-visibility:hidden}
 .cface.cback{transform:rotateX(180deg) translateZ(4.6px)}
 .cface img{width:100%;height:100%;margin:0;object-fit:contain;display:block}
-.cback img{filter:grayscale(1) brightness(.75)}
+.cback img:not(.own),.bskp img.cgray:not(.own){filter:grayscale(1) brightness(.75)}
+.bcoin img.own{filter:none}
+dialog .bskp img{width:120px;height:120px;margin:0;border-radius:50%;object-fit:contain}
+dialog .bskp:is(.coinF,.coinB){height:150px}
 .cface i{position:absolute;inset:0;border-radius:50%;background:#000;opacity:0}
 /* 對戰中擲硬幣：浮在桌面中間，不擋操作 */
 .cfly{--coin:120px;position:fixed;inset:0;margin:auto;width:240px;height:210px;padding:0;border:0;background:none;overflow:visible;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;transition:opacity .2s cubic-bezier(.23,1,.32,1)}
@@ -240,6 +243,7 @@ button.bdid:disabled{cursor:default}
 .blogt .btn{justify-content:center}
 dialog:has(.bskin){width:min(560px,calc(100vw - 24px));max-width:none}
 .bskin{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media (min-width:900px){ dialog:has(.bskin){width:880px} .bskin{grid-template-columns:repeat(4,1fr)} }
 .bskc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border:2px dashed var(--line);border-radius:12px;text-align:center}
 .bskc.hot{border-color:#b3a8ff;background:rgba(179,168,255,.12)}
 .bskp{position:relative;display:grid;place-items:center;width:100%;height:150px;cursor:pointer}
