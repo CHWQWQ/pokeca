@@ -48,8 +48,8 @@ dialog .batkr button:focus-visible{outline:2px solid #f5b041;outline-offset:2px}
 .bmenu.mgrid button:not(.mfull){text-align:center;background:#24242d;padding:9px 4px;font-weight:700}
 .bmenu.mgrid button.on{background:#1f1d3d;color:#b3a8ff}
 .bmenu.mgrid button:hover:not(:disabled){background:#2c2952}
-.bab{position:absolute;left:50%;top:3px;z-index:1;translate:-50% 0;padding:2px 8px;border-radius:999px;background:#22c55e;color:#04210f;font-size:12px;font-style:normal;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.6)}
-.bslot:has(.bab)>:is(button,.bst) img,.bslot:has(.bab)>img{box-shadow:0 0 0 3px #22c55e}
+.bab{position:absolute;left:50%;top:3px;z-index:1;translate:-50% 0;padding:2px 8px;border-radius:999px;background:#f5b041;color:#1c1405;font-size:12px;font-style:normal;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.bslot:has(.bab)>:is(button,.bst) img,.bslot:has(.bab)>img{box-shadow:0 0 0 3px #f5b041}
 
 /* 第幾回合 */
 .bturn{display:inline-flex;flex-direction:column;align-items:center;padding:5px 16px;border-radius:12px;background:#24242d;border:1px solid var(--line);line-height:1.3}
@@ -331,10 +331,10 @@ dialog .bhw button{width:auto;margin:0;padding:4px 9px;border:1px solid var(--li
 dialog .bhw button.hint{border-color:#f5b041;color:#f5b041}
 
 /* 使用特性：畫面中間的提示 */
-.babn{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:20px;padding:18px 28px 18px 18px;border:3px solid #22c55e;border-radius:18px;background:#10151b;color:#fff;box-shadow:0 0 60px rgba(34,197,94,.45),0 24px 60px rgba(0,0,0,.7);pointer-events:none;overflow:hidden;animation:babIn .28s ease-out,babOut .3s ease-in 2.3s forwards}
+.babn{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:20px;padding:18px 28px 18px 18px;border:3px solid #f5b041;border-radius:18px;background:#17130c;color:#fff;box-shadow:0 0 60px rgba(245,176,65,.35),0 24px 60px rgba(0,0,0,.7);pointer-events:none;overflow:hidden;animation:babIn .2s cubic-bezier(.23,1,.32,1),babOut .2s cubic-bezier(.23,1,.32,1) 1.3s forwards}
 .babn img{width:110px;aspect-ratio:299/418;object-fit:cover;border-radius:8px}
 .babn div{display:flex;flex-direction:column;gap:6px}
-.babn small{font-size:15px;font-weight:700;color:#7ee2a0}
+.babn small{font-size:15px;font-weight:700;color:#f5b041}
 .babn b{font-size:30px;font-weight:900;line-height:1.25}
 .babn span{font-size:16px;color:#c4c4d0}
 @keyframes babIn{from{opacity:0;scale:.85}}
@@ -369,3 +369,5 @@ dialog .bctx button:is(:hover,:focus-visible){background:#1f1d3d;color:#b3a8ff;o
 .bcoin.cnew{animation:coinNew 1.4s cubic-bezier(.23,1,.32,1)}
 @keyframes coinNew{0%,45%{background-color:rgba(245,176,65,.4);box-shadow:0 0 0 2px #f5b041}0%{transform:scale(1.12)}}
 .btn.ctossing~.bcoin{opacity:.25}
+/* 公開區剛放的卡：3 秒內按鈕變淡並倒數 */
+.bshb .bhold{opacity:.5;cursor:default}
