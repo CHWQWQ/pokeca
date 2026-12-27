@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>遊戲介紹｜寶可夢卡牌圖鑑</title>
+<link rel="icon" href="assets/images/logo.png">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/style.css">
+<script>try{if(sessionStorage.getItem("pokeca.pagefx")||(performance.getEntriesByType("navigation")[0]||{}).type==="reload")document.documentElement.classList.add("pfx")}catch(e){}</script>
+</head>
+<body class="ready">
+
+<!-- ========== 主頁 ========== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4 5 5-7 5 7 4-5v12H3z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/></symbol>
+</svg>
+<div class="app">
+  <header class="side">
+    <a class="logo" href="index.html"><img class="logo-img" src="assets/images/logo.png" alt="卡牌圖鑑 logo"><span>卡牌<b>圖鑑</b></span></a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+    <div class="side-btns">
+      <button id="rand" title="隨機抽一張卡"><svg class="i"><use href="#i-dice"/></svg></button>
+      <button id="toTop" title="回到頂端"><svg class="i"><use href="#i-up"/></svg></button>
+      <button id="soundBtn" title="音效：關" aria-pressed="false"><svg class="i"><use href="#i-sound"/></svg></button>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="index.html"><svg class="i"><use href="#i-home"/></svg>首頁</a>
+      <a href="guide.html" class="on" aria-current="page"><svg class="i"><use href="#i-book"/></svg>遊戲介紹</a>
+      <a href="cards.html"><svg class="i"><use href="#i-cards"/></svg>卡牌資料庫</a>
+      <a href="decks.html"><svg class="i"><use href="#i-crown"/></svg>牌組環境</a>
+      <a href="build.html"><svg class="i"><use href="#i-layers"/></svg>組牌</a>
+      <a href="battle.html"><svg class="i"><use href="#i-sword"/></svg>線上對戰</a>
+      <a href="contact.html"><svg class="i"><use href="#i-mail"/></svg>意見反饋</a>
+    </nav>
+    <small>非官方粉絲介紹頁<br>僅供個人學習、非商業用途</small>
+  </header>
+
+  <div class="content">
+  <main id="top">
+    <header class="topbar">
+      <div class="ico"><svg class="i"><use href="#i-book"/></svg></div>
+      <div><h1>遊戲介紹</h1><p id="pageSub">從對戰墊、開局準備、一張卡上的資訊到比賽規定，認識寶可夢卡牌怎麼玩</p></div>
+      <div class="pills">
+        <span class="pill"><svg class="i"><use href="#i-cal"/></svg>最後更新：2026/12/25</span>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <nav class="toc" aria-label="本頁內容">
+        <a href="#matPanel">對戰墊</a><a href="#setup">開局準備</a><a href="#turn">回合流程</a><a href="#win">獲勝辦法</a><a href="#deckmixPanel">一套牌</a><a href="#anatomy">卡牌怎麼看</a><a href="#rules">賽事規定</a>
+      </nav>
+
+      <section class="panel" id="matPanel">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-grid"/></svg>實戰時卡片怎麼擺</h2><p>這是對戰進行中的樣子：下半邊是你，上半邊是對手。點墊子上的區域看說明，點正面的卡看卡片資料</p></div></div>
+        <div class="panel-body">
+          <div class="matwrap">
+            <div class="mat" id="mat"></div>
+            <aside class="zinfo" id="zinfo"></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="setup">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-layers"/></svg>開局怎麼準備</h2><p>雙方都照這個順序做好，再同時翻開戰鬥場和備戰區的寶可夢</p></div></div>
+        <div class="panel-body">
+          <ol class="steps">
+            <li><b>洗牌、決定先後攻</b><span>雙方把 60 張牌組洗好，用猜拳或擲硬幣決定誰先攻。</span></li>
+            <li><b>抽 7 張起手</b><span>從自己的牌庫上方抽 7 張當手牌。</span></li>
+            <li><b>沒有基礎寶可夢？</b><span>給對手看過手牌後，洗回牌庫重抽 7 張，直到有基礎寶可夢為止。對手可以依你重抽的次數，最多多抽同樣張數；如果雙方都沒有，就一起重抽，不多抽。</span></li>
+            <li><b>放寶可夢</b><span>選 1 張基礎寶可夢背面朝下放到戰鬥場，另外最多 5 張基礎寶可夢背面朝下放到備戰區。</span></li>
+            <li><b>放 6 張獎賞卡</b><span>從牌庫上方拿 6 張，不看內容、背面朝下放在旁邊。這時牌庫會剩 47 張（60 − 7 − 6）。</span></li>
+            <li><b>翻開、開始對戰</b><span>雙方同時把寶可夢翻成正面，由先攻開始。先攻的第一個回合不能攻擊，也不能使用支援者。</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="panel" id="turn">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-bolt"/></svg>一個回合可以做什麼</h2><p>先抽 1 張，再依喜歡的順序做下面的事，最後攻擊就結束這個回合</p></div></div>
+        <div class="panel-body">
+          <div class="turn">
+            <div><b>① 抽 1 張</b><span>回合一開始一定要抽。牌庫沒牌可抽時就輸了。</span></div>
+            <div><b>② 做準備</b><span>
+              放基礎寶可夢到備戰區（不限）· 進化寶可夢（不限，但剛放上場的那回合不能進化）· 附加能量（1 回合 1 次）· 使用物品和寶可夢道具（不限）· 使用支援者（1 回合 1 張）· 放競技場（1 回合 1 張）· 撤退（1 回合 1 次）· 使用特性</span></div>
+            <div><b>③ 攻擊</b><span>用戰鬥場寶可夢的招式攻擊，攻擊後回合結束。也可以不攻擊直接結束。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="win">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-star"/></svg>獲勝辦法</h2><p>符合下面任何一項，就贏得這場對戰</p></div></div>
+        <div class="panel-body">
+          <div class="turn wins">
+            <div><b>① 拿完 6 張獎賞卡</b><span>每讓對手 1 隻寶可夢昏厥，就拿獎賞卡（一般寶可夢 1 張、寶可夢ex 2 張、超級進化ex 3 張），先拿完 6 張的人獲勝。</span></div>
+            <div><b>② 對手場上沒有寶可夢</b><span>對手的戰鬥場寶可夢昏厥後，備戰區也沒有寶可夢可以換上來，你就贏了。</span></div>
+            <div><b>③ 對手沒牌可抽</b><span>對手在自己的回合開始時，牌庫已經沒有牌可以抽，就輸掉這場對戰。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="deckmixPanel">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-cards"/></svg>一套牌有哪些東西</h2><p>一副牌組剛好 60 張，由寶可夢、訓練家、能量三種卡組成</p></div></div>
+        <div class="panel-body">
+          <div class="deckmix" id="deckmix">
+            <div class="mixbar" id="mixbar"></div>
+            <div class="mixlist">
+              <div><i style="background:#e8a33d"></i><b>寶可夢</b><span>約 12～20 張。基礎寶可夢和它們的進化，負責上場戰鬥。</span></div>
+              <div><i style="background:#7b6cf0"></i><b>訓練家</b><span>約 30～38 張。物品、寶可夢道具、支援者、競技場：抽牌、找卡、換位置都靠它們。</span></div>
+              <div><i style="background:#3fbf8a"></i><b>能量</b><span>約 8～14 張。附加在寶可夢身上，才能使用招式和撤退。</span></div>
+            </div>
+            <div class="rules2">
+              <b>組牌規則</b>
+              <span>剛好 60 張 · 同名卡最多 4 張（基本能量不限）· 至少要有 1 張基礎寶可夢 · ACE SPEC 和光輝寶可夢各最多 1 張</span>
+              <b>對戰時還會用到</b>
+              <span>傷害指示物（記錄受到的傷害）· 特殊狀態標記（中毒、灼傷）· 硬幣 · 對戰墊。官方入門牌組的盒子裡通常就會附上這些。</span>
+            </div>
+            <a class="offlink" href="https://asia.pokemon-card.com/tw/deck/first-deck/" target="_blank" rel="noopener">
+              <b>官方入門牌組介紹</b><span>寶可夢集換式卡牌遊戲官方網站（官方網站不允許被嵌在其他網頁裡，所以用連結開新分頁）</span><em>開啟 ↗</em></a>
+            <p class="mixnote">想直接開始組？到 <a href="build.html">組牌</a>，或從 <a href="decks.html">牌組環境</a> 帶入一副主流牌組。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="anatomy">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-book"/></svg>一張卡牌怎麼看？</h2><p>拿一張真的卡來看：滑過對話框或數字，會標出卡上的位置；點卡片看完整資料</p></div></div>
+        <div class="panel-body">
+          <div class="anabox" id="anaBox"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="rules">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-crown"/></svg>賽事規定</h2><p id="rulesSub">想參加官方比賽？先認識這些規定</p></div></div>
+        <div class="panel-body">
+          <div class="rulegrid" id="ruleGrid"></div>
+          <p class="rulefoot" id="ruleFoot"></p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+  <footer class="site-foot">
+    <div class="foot-grid">
+      <section class="foot-brand">
+        <a class="logo" href="index.html"><img class="logo-img" src="assets/images/logo.png" alt="卡牌圖鑑 logo"><span>卡牌<b>圖鑑</b></span></a>
+        <p>非官方的寶可夢集換式卡牌介紹網站，只供學習與介紹、沒有商業用途。</p>
+      </section>
+      <nav class="foot-nav" aria-label="網站導覽">
+        <h2>網站導覽</h2>
+        <a href="index.html">首頁</a><a href="guide.html">遊戲介紹</a><a href="cards.html">卡牌資料庫</a><a href="decks.html">牌組環境</a><a href="build.html">組牌</a><a href="battle.html">線上對戰</a><a href="contact.html">意見反饋</a>
+      </nav>
+      <section class="foot-src">
+        <h2>資料來源</h2>
+        <p>卡片資料：<a href="https://asia.pokemon-card.com/tw/" target="_blank" rel="noopener">寶可夢集換式卡牌遊戲官方網站</a></p>
+        <p>牌組資料來源：<a href="https://www.pokeca.gg/meta" target="_blank" rel="noopener">pokeca.gg</a>（牌組類型統計，不是單一玩家的 60 張牌表）</p>
+      </section>
+    </div>
+    <p class="copy">卡片圖片與文字版權屬於 The Pokémon Company 及相關權利人 · 最後更新 2026/12/25</p>
+  </footer>
+  </div>
+</div>
+
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/data/decks.js"></script>
+<script src="js/data/cards.js"></script>
+<script src="js/main.js"></script>
+<script src="js/data/rules.js"></script>
+<script src="js/guide.js"></script>
+</body>
+</html>

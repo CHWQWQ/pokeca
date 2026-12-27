@@ -1,0 +1,12 @@
+/* ===== 樣式重置：統一各瀏覽器的預設樣式 ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
+body{min-height:100vh;line-height:1.5;-webkit-font-smoothing:antialiased}
+img,picture,video,canvas,svg{display:block;max-width:100%}
+input,button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+ul[role="list"],ol[role="list"]{list-style:none}
+fieldset{border:none}
+h1,h2,h3,h4,p{overflow-wrap:break-word}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

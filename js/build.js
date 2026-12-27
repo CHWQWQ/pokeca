@@ -1,0 +1,163 @@
+// 卡池（完整卡片資料 + 跟卡牌資料庫一樣的篩選）
+window.onDeckChange=()=>{ renderDeck(); updatePoolBadges(); };
+const poolEl=document.getElementById('pool');
+const poolGrid=pagedGrid(poolEl,c=>`<div class="pc" data-id="${c.id}" draggable="true" title="左鍵加入、右鍵移除，也可以拖到右邊的牌組">
+    <img src="${c.img}" alt="${esc(c.name)}" loading="lazy" onerror="this.style.visibility='hidden'">
+    <span class="in" hidden></span><button class="info" data-info="${c.id}" title="看卡片資料">i</button>
+    <div class="nm">${esc(c.name)}${halfLabel(c)}</div></div>`,{root:poolEl,step:90,onGrow:()=>updatePoolBadges()});
+const poolF=cardFilter(document.getElementById('poolFilter'),renderPool);
+function renderPool(){
+  const list=poolF.apply(POOL).flatMap(c=>c.pair&&!c.base?[c,byId[c.pair]]:[c]); // 兩張一組的卡：左右並排
+  document.getElementById('poolCount').textContent=`${list.length.toLocaleString()} 張`;
+  window.navList=list.map(c=>c.id);
+  poolEl.scrollTop=0; poolGrid.set(list);
+}
+function updatePoolBadges(){
+  poolEl.querySelectorAll('.pc').forEach(el=>{
+    const id=+el.dataset.id, n=cur.cards[id]||0, b=el.querySelector('.in');
+    b.hidden=!n; b.textContent='×'+n; el.classList.toggle('full',!!canAdd(byId[id])&&!n);
+  });
+}
+const showInfo=id=>{ const c=byId[id]; DB?openCard(c.id):openDeckCard({id:c.id,name:c.name,category:c.category}); };
+poolEl.addEventListener('click',e=>{
+  const info=e.target.closest('.info'); if(info){ showInfo(+info.dataset.info); return; }
+  const pc=e.target.closest('.pc'); if(pc) addCard(+pc.dataset.id);
+});
+poolEl.addEventListener('contextmenu',e=>{const pc=e.target.closest('.pc'); if(pc){e.preventDefault(); removeCard(+pc.dataset.id);}});
+
+// 牌組清單 + 規則檢查
+function renderDeck(){
+  const n=total(), ace=countWhere(isAce), rad=countWhere(isRadiant), basics=countWhere(isBasicMon);
+  const over4=Object.entries(cur.cards).reduce((m,[id,k])=>{const c=byId[id]; if(c&&!isBasicEnergy(c)) m[c.name]=(m[c.name]||0)+k; return m;},{});
+  const bad4=Object.entries(over4).filter(([,k])=>k>4).map(([nm])=>nm);
+  document.getElementById('dName').value=cur.name;
+  const tEl=document.getElementById('dTotal'); tEl.textContent=n; tEl.classList.toggle('ok',n===60);
+  const p=document.getElementById('dProg'); p.style.width=Math.min(n/60*100,100)+'%'; p.className=n===60?'ok':n>60?'over':'';
+  const rules=[[n===60,`剛好 60 張（目前 ${n} 張）`],[basics>0,`至少 1 張基礎寶可夢（目前 ${basics} 張）`],
+    [!bad4.length,bad4.length?`同名卡最多 4 張（超過：${bad4.join('、')}）`:'同名卡最多 4 張（基本能量不限）'],
+    [ace<=1,`ACE SPEC 最多 1 張（目前 ${ace} 張）`]];
+  if(rad) rules.push([rad<=1,`光輝寶可夢最多 1 張（目前 ${rad} 張）`]);
+  // 兩張一組的卡：左右數量不同只提醒（官網沒有禁止），不算違規
+  Object.keys(SPLIT).forEach(id=>{ const a=cur.cards[id]||0, b=cur.cards[+id+HALF_OFS]||0, c=byId[id]; if(!c||(!a&&!b)) return;
+    if(a!==b) rules.push(['warn',`${c.name}：${SPLIT[id].sides[0]} ${a} 張、${SPLIT[id].sides[1]} ${b} 張，要一${SPLIT[id].sides[0]}一${SPLIT[id].sides[1]}才能使用`]); });
+  document.getElementById('dRules').innerHTML=rules.map(([ok,t])=>`<li class="${ok==='warn'?'warn':ok?'':'bad'}">${t}</li>`).join('');
+  const rows=Object.entries(cur.cards).map(([id,k])=>({c:byId[id],k,id:+id})).filter(r=>r.c);
+  const groups=['寶可夢','訓練家','能量'].map(cat=>({cat,rows:rows.filter(r=>r.c.category===cat).sort((a,b)=>subOf(a.c).localeCompare(subOf(b.c),'zh-Hant')||a.c.name.localeCompare(b.c.name,'zh-Hant'))})).filter(g=>g.rows.length);
+  document.getElementById('dList').innerHTML=groups.length?groups.map(g=>`<h5>${g.cat}（${g.rows.reduce((a,r)=>a+r.k,0)}）</h5>`+g.rows.map(r=>`
+    <div class="drow" draggable="true" data-id="${r.id}">${r.c.img?`<img src="${r.c.img}" alt="" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}"></div>`}
+      <div class="n" data-info="${r.id}">${esc(r.c.name)}${halfLabel(r.c)}<small>${esc(subOf(r.c))}${isAce(r.c)?' · ACE SPEC':''}${(r.c.halfNo||r.c.collector_number)?' · '+esc(r.c.halfNo||r.c.collector_number):''}</small></div>
+      <div class="qty"><button data-m="${r.id}" aria-label="減少">−</button><b>${r.k}</b><button data-p="${r.id}" aria-label="增加">＋</button></div></div>`).join('')).join('')
+    :'<div class="dempty">還沒有卡片<br>點左邊的卡片加入牌組</div>';
+  renderSaved();
+}
+document.getElementById('dList').addEventListener('click',e=>{
+  const t=e.target.closest('[data-m],[data-p],[data-info]'); if(!t) return;
+  if(t.dataset.m) removeCard(+t.dataset.m); else if(t.dataset.p) addCard(+t.dataset.p);
+  else showInfo(+t.dataset.info);
+});
+document.getElementById('dName').addEventListener('input',e=>{cur.name=e.target.value||'未命名牌組'; persist();});
+
+// 儲存 / 讀取 / 刪除 / 匯出
+function renderSaved(){
+  const all=loadAll(), sel=document.getElementById('dSaved');
+  sel.innerHTML=`<option value="">已儲存的牌組（${all.length}）</option>`+all.map(d=>`<option value="${d.id}" ${d.id===cur.id?'selected':''}>${esc(d.name)}（${Object.values(d.cards).reduce((a,b)=>a+b,0)} 張）</option>`).join('');
+}
+document.getElementById('dSaved').addEventListener('change',e=>{
+  const d=loadAll().find(x=>String(x.id)===e.target.value); if(!d) return;
+  cur=JSON.parse(JSON.stringify(d)); changed(); toast(`已讀取「${d.name}」`);
+});
+document.getElementById('dSave').addEventListener('click',()=>{
+  const all=loadAll(); cur.updated=new Date().toISOString();
+  if(!cur.id) cur.id=Date.now();
+  const i=all.findIndex(x=>x.id===cur.id); if(i>=0) all[i]=JSON.parse(JSON.stringify(cur)); else all.push(JSON.parse(JSON.stringify(cur)));
+  saveAll(all); persist(); renderSaved(); toast(`已儲存「${cur.name}」`);
+});
+document.getElementById('dNew').addEventListener('click',()=>{
+  if(total()&&!confirm('開新牌組會清空目前的組牌區（已儲存的牌組不受影響），要繼續嗎？')) return;
+  cur={id:null,name:'我的牌組',cards:{}}; changed();
+});
+document.getElementById('dClear').addEventListener('click',()=>{
+  if(!total()) return; if(!confirm('要清空這副牌組的所有卡片嗎？')) return; cur.cards={}; changed();
+});
+document.getElementById('dDelete').addEventListener('click',()=>{
+  if(!cur.id){toast('這副牌組還沒儲存，不用刪除');return;}
+  if(!confirm(`要刪除已儲存的「${cur.name}」嗎？`)) return;
+  saveAll(loadAll().filter(x=>x.id!==cur.id)); cur.id=null; persist(); renderSaved(); toast('已刪除');
+});
+const expDlg=document.getElementById('expDlg');
+document.getElementById('dExport').addEventListener('click',()=>{
+  const rows=Object.entries(cur.cards).map(([id,k])=>({c:byId[id],k})).filter(r=>r.c);
+  const txt=[`${cur.name}（${total()} 張）`,...['寶可夢','訓練家','能量'].flatMap(cat=>{
+    const g=rows.filter(r=>r.c.category===cat); if(!g.length) return [];
+    return ['',`【${cat}】${g.reduce((a,r)=>a+r.k,0)} 張`,...g.map(r=>`${r.k} ${r.c.name}${halfLabel(r.c)}${(r.c.halfNo||r.c.collector_number)?'  '+(r.c.halfNo||r.c.collector_number):''}${r.c.products?.[0]?'  '+r.c.products[0]:''}`)];
+  })].join('\n');
+  expDlg.innerHTML=`<h3 style="text-align:left;font-size:22px;margin-bottom:12px">匯出牌組</h3><textarea readonly>${esc(txt)}</textarea>
+    <div class="nav2"><button id="expCopy">複製</button><button onclick="expDlg.close()">關閉</button></div>`;
+  expDlg.querySelector('#expCopy').onclick=()=>{
+    const ta=expDlg.querySelector('textarea'); ta.select();
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('已複製到剪貼簿'),()=>{document.execCommand('copy');toast('已複製到剪貼簿');});
+  };
+  expDlg.showModal();
+});
+
+
+if(POOL.length){ renderPool(); renderDeck(); }
+else document.getElementById('pool').innerHTML='<div class="empty">還沒有卡片資料：請先執行 tools/build_cards.py</div>';
+
+
+// ===== 拖曳：卡池 → 牌組 加入；牌組 → 卡池 移除 =====
+const deckBox=document.querySelector('.deckbox');
+let dragFrom=null;
+document.addEventListener('dragstart',e=>{
+  const el=e.target.closest('.pc,.drow'); if(!el) return;
+  dragFrom=el.classList.contains('pc')?'pool':'deck';
+  e.dataTransfer.setData('text/plain',el.dataset.id); e.dataTransfer.effectAllowed='copyMove';
+  (dragFrom==='pool'?deckBox:poolEl).classList.add('drop-ready');
+});
+document.addEventListener('dragend',()=>{ dragFrom=null; [deckBox,poolEl].forEach(x=>x.classList.remove('drop-ready','drop-over')); });
+const dropZone=(zone,from,act)=>{
+  zone.addEventListener('dragover',e=>{ if(dragFrom!==from) return; e.preventDefault(); zone.classList.add('drop-over'); });
+  zone.addEventListener('dragleave',e=>{ if(!zone.contains(e.relatedTarget)) zone.classList.remove('drop-over'); });
+  zone.addEventListener('drop',e=>{ if(dragFrom!==from) return; e.preventDefault(); act(+e.dataTransfer.getData('text/plain')); zone.classList.remove('drop-over'); });
+};
+dropZone(deckBox,'pool',id=>addCard(id));
+dropZone(poolEl,'deck',id=>removeCard(id));
+
+// ===== 牌組代碼：把牌組壓成一串文字（不經過任何伺服器），貼回來就能讀取 =====
+// 格式：PK1- + base64url( 名稱長度, 名稱 UTF-8, [卡號差值 varint, 張數]..., 檢查碼 )
+// DeckCode（牌組代碼編碼/解碼）搬到 main.js，組牌和線上對戰都會用到
+function loadDeckCode(code){
+  const d=DeckCode.decode(code);
+  if(total()&&!confirm('會取代目前組牌區的內容（已儲存的牌組不受影響），要繼續嗎？')) return false;
+  cur={id:null,name:d.name,cards:d.cards}; document.getElementById('dName').value=d.name; changed();
+  toast(`已讀取「${d.name}」，共 ${total()} 張`+(d.miss?`（有 ${d.miss} 張卡這裡的資料庫沒有）`:''));
+  playSound('add'); return true;
+}
+const copyText=(txt,ta)=>{ ta&&ta.select(); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('已複製到剪貼簿'),()=>{document.execCommand('copy');toast('已複製到剪貼簿');}); };
+document.getElementById('dShare').addEventListener('click',()=>{
+  if(!total()){ toast('牌組是空的，先加幾張卡再分享'); playSound('err'); return; }
+  const code=DeckCode.encode(cur), link=location.href.split(/[?#]/)[0]+'?deck='+code;
+  expDlg.innerHTML=`<h3 class="dchead">分享牌組代碼</h3>
+    <p class="dcsub">「${esc(cur.name)}」・${total()} 張。把代碼或連結傳給朋友，在組牌頁按「讀取代碼」貼上就能看到同一副牌組。</p>
+    <label class="dclab">牌組代碼</label><div class="dcrow"><input class="dcode" id="dcCode" readonly value="${code}"><button class="btn on" id="dcCopy" type="button">複製</button></div>
+    <label class="dclab">分享連結（打開就直接載入）</label><div class="dcrow"><input class="dcode" id="dcLink" readonly value="${esc(link)}"><button class="btn" id="dcCopyL" type="button">複製</button></div>
+    <button onclick="expDlg.close()">關閉</button>`;
+  expDlg.querySelector('#dcCopy').onclick=()=>copyText(code,expDlg.querySelector('#dcCode'));
+  expDlg.querySelector('#dcCopyL').onclick=()=>copyText(link,expDlg.querySelector('#dcLink'));
+  expDlg.showModal();
+});
+document.getElementById('dLoad').addEventListener('click',()=>{
+  expDlg.innerHTML=`<h3 class="dchead">讀取牌組代碼</h3>
+    <p class="dcsub">貼上在這個網站「分享代碼」得到的代碼或連結。</p>
+    <label class="dclab" for="dcIn">牌組代碼</label><input class="dcode" id="dcIn" placeholder="例如 PK1-BuaIkeS0..." autocomplete="off">
+    <p class="ferr" id="dcErr" role="alert"></p>
+    <div class="nav2"><button id="dcGo" type="button">載入牌組</button><button onclick="expDlg.close()" type="button">取消</button></div>
+    <p class="dcnote">官方構築碼和其他網站的分享碼，牌組內容存在它們自己的伺服器上，這裡讀不到。</p>`;
+  const inp=expDlg.querySelector('#dcIn'), go=expDlg.querySelector('#dcGo'), err=expDlg.querySelector('#dcErr');
+  const run=()=>{ try{ if(loadDeckCode(inp.value)) expDlg.close(); }catch(e){ err.textContent=e.message; inp.classList.add('bad'); playSound('err'); } };
+  go.onclick=run; inp.addEventListener('keydown',e=>{ if(e.key==='Enter') run(); }); inp.addEventListener('input',()=>{ err.textContent=''; inp.classList.remove('bad'); });
+  expDlg.showModal(); inp.focus();
+});
+// 網址帶 ?deck= 時直接讀取
+{ const q=new URLSearchParams(location.search).get('deck');
+  if(q&&POOL.length){ try{ loadDeckCode(q); }catch(e){ toast(e.message); } history.replaceState(null,'',location.pathname); } }

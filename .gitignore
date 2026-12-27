@@ -1,0 +1,11 @@
+# 不屬於網站的個人工具與資料夾
+img/
+result/
+webp2jpg.py
+
+# 系統與暫存檔
+__pycache__/
+*.pyc
+Thumbs.db
+desktop.ini
+*.zip

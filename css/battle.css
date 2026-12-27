@@ -1,0 +1,286 @@
+/* ===== 線上對戰：對戰中的版面、攻擊視窗（基本樣式在 style.css） ===== */
+
+/* 外觀的預設值（桌面、牌背底圖、牌背圖案、牌背外框）；使用者選的圖片由 battle.js 的 paintSkin() 蓋過去 */
+:root{
+  --mat:radial-gradient(80% 60% at 50% 50%,#2f3542 0%,#23272f 70%,#1d2027 100%);
+  --back:radial-gradient(circle at 50% 50%,#6d5cf0 0 14%,transparent 15%),repeating-linear-gradient(45deg,#2a2180 0 4px,#231b6b 4px 8px);
+  --back-logo:url(../assets/images/logo.png);
+  --back-edge:#d9d4f5;
+}
+.btmain{background:var(--mat)}
+.bback{background:var(--back);border-color:var(--back-edge)}
+.bback::after{background-image:var(--back-logo)}
+.bback.gone{background:none;border-color:rgba(255,255,255,.12)}
+
+/* 手牌列、紀錄標題 */
+.bhtools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.blogh b{display:flex;align-items:center;gap:8px}
+.blogh{gap:8px}
+
+/* 攻擊、昏厥視窗 */
+dialog:has(.batk){width:min(480px,calc(100vw - 24px));max-width:none}
+.batk{display:flex;flex-direction:column;gap:14px;text-align:left}
+.batk .dcsub{margin:0;max-height:30vh;overflow-y:auto}
+.batkr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .batkr button{margin:0;font:inherit;font-weight:700}
+dialog .batkr .sub{background:#24242d;border:1px solid var(--line);color:#e4e4ea}
+dialog .batkr .sub.hint{border-color:#f5b041;color:#f5b041}
+dialog .batkr button:focus-visible{outline:2px solid #f5b041;outline-offset:2px}
+.batkhp{margin:0!important;font-weight:800;color:#f5b041!important;min-height:1.6em}
+.batkb{border-color:#f5b041!important;color:#f5b041!important}
+
+/* 牌組頁也有 .deck（帶淡入動畫），不關掉的話牌庫每次重畫都會閃一下 */
+.bback.deck,.bback.deck:hover{animation:none;transform:none}
+.bstad .bslot.empty{white-space:normal;text-align:center}
+/* 共用的 .empty 有 30px 內距，會把小格子撐高 */
+.bslot.empty{padding:0}
+
+/* ---------- 寶可夢選單：分類兩層 ---------- */
+.bmenu{max-width:min(280px,calc(100vw - 16px));max-height:calc(100dvh - 16px);scrollbar-width:thin;scrollbar-color:#3a3a48 transparent}
+.bmenu.still{animation:none}
+.bmenu .mnext{display:flex;justify-content:space-between;gap:12px}
+.bmenu .mnext::after{content:"›";color:var(--muted)}
+.bmenu .mback{color:#b3a8ff}
+.bmnote{padding:2px 10px 8px;font-size:13px;line-height:1.6;color:#c4c4d0}
+.bmenu.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:232px}
+.bmenu.mgrid[hidden]{display:none}
+.bmenu.mgrid>:is(.bmh,.bmsub,.bmnote,hr,.mfull){grid-column:1/-1}
+.bmenu.mgrid button:not(.mfull){text-align:center;background:#24242d;padding:9px 4px;font-weight:700}
+.bmenu.mgrid button.on{background:#1f1d3d;color:#b3a8ff}
+.bmenu.mgrid button:hover:not(:disabled){background:#2c2952}
+.bab{position:absolute;left:50%;top:3px;translate:-50% 0;padding:1px 6px;border-radius:999px;background:rgba(10,10,16,.88);color:#7ee2a0;font-size:10px;font-style:normal;font-weight:800;white-space:nowrap}
+
+/* 第幾回合 */
+.bturn{display:inline-flex;flex-direction:column;align-items:center;padding:5px 16px;border-radius:12px;background:#24242d;border:1px solid var(--line);line-height:1.3}
+.bturn b{font-size:20px;font-weight:900;color:#e4e4ea;white-space:nowrap}
+.bturn small{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.bturn.mine{border-color:#f5b041;background:#2e2412}
+.bturn.mine :is(b,small){color:#f5b041}
+
+/* .win 和首頁共用名稱，會多出內距，這裡歸零 */
+.bctl .bphase{padding:0;margin:0;border:0;background:none;box-shadow:none;line-height:1.3;white-space:nowrap}
+/* 對戰桌面不要全站的「進場滑入」動畫，開局時整張桌面才不會移動 */
+body.battling #table,body.battling #table .rv{opacity:1;translate:none;scale:none;transition:none;animation:none}
+/* 這回合填過能量 / 用過支援者 */
+.bdids{display:inline-flex;gap:6px;margin-inline:10px;flex:none}
+.bdid{padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:#24242d;color:#c9c9d2;font-weight:700;font-size:12px;line-height:1.4;font-family:inherit;white-space:nowrap}
+.bdid.yes{border-color:#4ade80;background:#12301f;color:#6ee79a}
+.bdid.off{opacity:.45}
+button.bdid{cursor:pointer}
+button.bdid:disabled{cursor:default}
+.bhh .bhtools{margin-left:auto}
+@media (min-width:768px) and (max-width:1100px){ body.battling .bhh .bdids{margin-inline:0;gap:4px} body.battling .bhh .bdid{padding-inline:7px} body.battling .bhh .bhtools{min-width:0} }
+@media (max-width:767px){ .bhh{flex-wrap:wrap} .bhh .bdids{margin-inline:0} .bhh .bhtools{margin-left:0;flex-basis:100%} .bohand .bdids{margin-inline:0} }
+/* 開局擲硬幣 */
+.cintro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;background:rgba(8,8,14,.9);text-align:center;cursor:pointer;perspective:900px}
+.cint{font-size:22px;font-weight:900;color:#e4e4ea}
+.cinc{position:relative;width:150px;height:150px;transform-style:preserve-3d}
+.cinc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden}
+.cinc .cinb{transform:rotateX(180deg);filter:grayscale(1) brightness(.75)}
+.cinc.h{animation:cinH 1.9s cubic-bezier(.25,.6,.35,1) both}
+.cinc.t{animation:cinT 1.9s cubic-bezier(.25,.6,.35,1) both}
+.cintro.done .cinc{animation-duration:.01s}
+@keyframes cinH{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-110px) rotateX(1080deg)}100%{transform:translateY(0) rotateX(2160deg)}}
+@keyframes cinT{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-110px) rotateX(1080deg)}100%{transform:translateY(0) rotateX(2340deg)}}
+.cinr{min-height:112px;color:#c4c4d0;font-size:15px}
+.cinw{min-height:112px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.cinw b{font-size:30px;font-weight:900;color:#b3a8ff}
+.cinw b.me{color:#f5b041}
+.cinw span{font-size:16px;font-weight:700;color:#e4e4ea}
+.cinw small{font-size:13px;color:var(--muted)}
+/* 先攻 / 後攻標籤 */
+.bfirst{flex:none;margin-inline:8px 0;padding:1px 8px;border-radius:6px;background:#2a2a36;color:#b3a8ff;font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap}
+.bfirst.on{background:#f5b041;color:#1c1405}
+.bohand .bfirst{margin-inline:0}
+
+/* ---------- 附加的能量、道具：整張墊在寶可夢下面，往右下露出一截 ---------- */
+.bslot{isolation:isolate}
+.batt{--dx:.17;--dxm:.36;--dy:.06;--dym:.12;position:absolute;inset:0;z-index:-1;display:block;margin:0;max-width:none;pointer-events:none}
+.batt span{position:absolute;inset:0;width:100%;aspect-ratio:299/418;height:auto;bottom:auto;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:calc(0 - var(--i));
+  transform:translate(calc(var(--i)*100%*min(var(--dx),var(--dxm)/var(--n))),calc(var(--i)*100%*min(var(--dy),var(--dym)/var(--n))))}
+.bcnt{position:absolute;right:-6px;bottom:-4px;padding:0 6px;border-radius:99px;background:rgba(10,10,16,.9);color:#f5d08a;font-size:10px;font-style:normal;font-weight:800;line-height:1.7;white-space:nowrap;pointer-events:none}
+
+/* ---------- 備戰區 8 格：第 6～8 格比較淡；空間不夠時一起縮小 ---------- */
+.bbench{align-items:flex-start}
+.bbench .bslot{flex:0 1 var(--bc);min-width:0}
+.bslot.empty.bex{opacity:.45;border-style:dotted}
+@media (max-width:900px){ .bbench:not(.bfull) .bslot.empty.bex{display:none} }
+
+/* ---------- 對戰紀錄抽屜 ---------- */
+.bt{grid-template-columns:minmax(0,1fr)!important}
+.btmain{border-radius:var(--radius)}
+.blog{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(360px,88vw);height:100dvh;max-height:none;background:#17171d;border:0;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(0,0,0,.55);translate:100% 0;visibility:hidden;transition:translate .22s ease,visibility .22s}
+.blog.open{translate:0 0;visibility:visible}
+.bloglist{min-height:0}
+.bclose{flex:none;width:34px;height:34px;border:0;border-radius:8px;background:#24242d;color:#e4e4ea;font-size:20px;line-height:1;cursor:pointer}
+.bbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.blast{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#c4c4d0}
+.blast.sys{color:#f5b041}.blast.chat{color:#fff}
+.bburger{flex:none;position:relative;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.bburger:hover{border-color:#4b44a8}
+.bburger i{width:16px;height:12px;border-block:2px solid currentColor;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat}
+.bburger em{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e0590f;color:#fff;font-size:11px;font-style:normal;line-height:18px;text-align:center}
+.bburger em[hidden]{display:none}
+
+/* ---------- 對戰中（平板、電腦）：像對戰墊一樣排，整張桌面放進一個畫面 ----------
+   獎賞卡和牌堆在兩側、各佔兩列；中間是戰鬥場和備戰區。卡片寬度 --bc 由 battle.js 的 fit() 計算，
+   每一列高度只跟 --bc 有關，所以按鈕、手牌、公開區怎麼變，卡片大小都不會跳動 */
+@media (min-width:768px){
+  body.battling{overflow:hidden}
+  body.battling :is(.side,.topbar,.site-foot,.fab-top){display:none}
+  body.battling #table{position:fixed;inset:0;z-index:30;border:0;border-radius:0;transform:none;--row:calc(var(--bc)*1.55);--col:calc(var(--bc)*1.3 + 12px)}
+  body.battling .bt{height:100dvh}
+  body.battling .btmain{position:relative;height:100dvh;padding:8px 12px;gap:4px;justify-content:space-between;overflow:auto;border-radius:0;scrollbar-width:none}
+  body.battling .btmain>*{flex:none}
+  body.battling .bbar{position:absolute;top:8px;right:12px;height:28px;width:46%;z-index:3}
+
+  body.battling .bside{display:grid;grid-template-columns:var(--col) minmax(0,1fr) var(--col);gap:4px 0}
+  body.battling .bside.me{grid-template-rows:var(--row) var(--row)}
+  body.battling .bside.opp{grid-template-rows:28px var(--row) var(--row)}
+  body.battling :is(.bmain,.bpiles){display:contents}
+  body.battling .bwho{display:none}
+  body.battling .bohand{grid-area:1/1/2/-1;width:50%;height:28px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  body.battling .bohand .bdid{padding:0 8px}
+  body.battling .bohand .bdids{margin-inline:0}
+
+  body.battling .me .bactive{grid-area:1/2}
+  body.battling .me .bbench{grid-area:2/2}
+  body.battling .me .bprize{grid-area:1/1/3/2}
+  body.battling .me .bpile{grid-area:1/3}
+  body.battling .me .bpile+.bpile{grid-area:2/3}
+  body.battling .opp .bbench{grid-area:2/2}
+  body.battling .opp .bactive{grid-area:3/2}
+  body.battling .opp .bprize{grid-area:2/3/4/4}
+  body.battling .opp .bpile{grid-area:3/1}
+  body.battling .opp .bpile+.bpile{grid-area:2/1}
+  body.battling .me .bshow{grid-area:1/2}
+  body.battling .opp .bshow{grid-area:3/2}
+
+  body.battling .bactive{justify-self:center;width:calc(var(--bc)*1.8);align-items:flex-start}
+  body.battling .bbench{gap:calc(var(--bc)*.42);height:var(--row);min-height:0}
+  body.battling :is(.bprize,.bpile){position:relative;padding:0;gap:3px;justify-content:flex-start;align-items:center}
+  body.battling .bprize{justify-content:center}
+  body.battling .bprize .bback.sm{width:calc(var(--bc)*.6)}
+  body.battling .bpile:not(.lostp) small{position:absolute;left:50%;top:calc(var(--bc)*1.4 - 24px);translate:-50% 0;padding:1px 8px;border-radius:99px;background:rgba(10,10,16,.88);color:#e4e4ea}
+  /* 公開區在戰鬥場右邊 */
+  body.battling .bshow{--cw:calc(var(--bc)*.68);justify-self:start;margin-left:calc(50% + var(--bc)*1.05);height:calc(var(--bc)*1.45);padding:3px;gap:3px}
+  body.battling .bshow:has(.bshb) .bshh{display:none}
+  body.battling .bshb{flex-wrap:nowrap}
+  body.battling .bshb button{padding:1px 5px;white-space:nowrap}
+  /* 放逐區 */
+  body.battling .bside .bpile.lostp{width:auto;height:34px;padding:0 10px;justify-content:center}
+  body.battling .me .bpile.lostp{grid-area:1/2;justify-self:end;align-self:end;margin:0 8px 8px 0}
+  body.battling .opp .bpile.lostp{grid-area:3/2;justify-self:start;align-self:start;margin:4px 0 0 8px}
+
+  body.battling .bphase{flex-basis:auto}
+  body.battling .bctl{gap:6px 10px}
+  body.battling .bctl .btn{padding:8px 14px;font-size:14px}
+  body.battling .bctl .bsub{flex-basis:100%}
+  body.battling .btools{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+  body.battling .bcoin{min-height:0}
+  body.battling .bcoin:empty{display:none}
+  body.battling .bstad small{white-space:nowrap}
+
+  body.battling .bhand{margin:0;padding:4px 10px}
+  body.battling .bhh{height:32px;margin-bottom:0;flex-wrap:nowrap;white-space:nowrap}
+  body.battling .bhtools{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+  body.battling .bhtools .btn{flex:none}
+  body.battling .bhcards{height:calc(var(--bc)*1.4 + 16px);padding:8px 2px;overflow-y:hidden}
+  body.battling .bhc{width:var(--bc)}
+}
+/* 寬螢幕：競技場、回合、硬幣浮在中線上，不佔高度，卡片才能更大 */
+@media (min-width:1101px){
+  body.battling .bmid{display:block;position:relative;z-index:2;height:0;padding:0;border:0;background:none;pointer-events:none}
+  body.battling .bmid>*{position:absolute;top:0;translate:0 -50%}
+  body.battling .bmid :is(button,.bstad){pointer-events:auto}
+  body.battling .bstad{right:calc(50% + var(--bc)*.95);width:calc(var(--bc)*.85)}
+  body.battling .bctl{left:calc(var(--col) + 6px);right:calc(50% + var(--bc)*1.9)}
+  body.battling .btools{left:calc(50% + var(--bc)*3.05);right:calc(var(--col) + 6px)}
+}
+/* 平板：中間維持一列 */
+@media (min-width:768px) and (max-width:1100px){
+  body.battling .bmid{height:max(84px,calc(var(--bc)*.77 + 20px));padding-block:0;gap:8px}
+  body.battling .bstad{width:calc(var(--bc)*.55);gap:2px}
+  body.battling .bbench{gap:calc(var(--bc)*.24)}
+  body.battling .batt{--dxm:.22}
+  body.battling .me .bpile.lostp{justify-self:start;margin:0 0 8px 8px}
+  body.battling .bturn{padding:4px 10px}
+  body.battling .bturn b{font-size:17px}
+  body.battling :is(.bctl,.btools) .btn{padding:6px 9px;font-size:13px}
+  body.battling .bcoin small{display:none}
+  body.battling .bhh .bdids{margin-inline:0;gap:4px}
+  body.battling .bhh .bdid{padding-inline:7px}
+  body.battling .bhh .bhtools{min-width:0}
+}
+@media (min-width:768px) and (max-width:900px){
+  body.battling .bmid{height:max(128px,calc(var(--bc)*.77 + 20px))}
+  body.battling .bbench.bfull{gap:calc(var(--bc)*.12)}
+}
+/* 手機：可以上下捲動；附加的卡改往下露出 */
+@media (max-width:767px){
+  .bbench{flex-wrap:wrap}
+  .bbench .bslot{flex-shrink:0}
+  .batt{--dx:.03;--dxm:.06;--dy:.12;--dym:.3}
+  .bslot:has(.batt){margin-bottom:calc(var(--bc)*.42)}
+}
+
+/* 紀錄抽屜的工具列、換外觀視窗 */
+.blogt{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.blogt .btn{justify-content:center}
+dialog:has(.bskin){width:min(560px,calc(100vw - 24px));max-width:none}
+.bskin{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.bskc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border:2px dashed var(--line);border-radius:12px;text-align:center}
+.bskc.hot{border-color:#b3a8ff;background:rgba(179,168,255,.12)}
+.bskp{position:relative;display:grid;place-items:center;width:100%;height:150px;cursor:pointer}
+.bskp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.bskp .bback{width:104px}
+.bskm{width:100%;height:120px;border-radius:8px;border:1px solid var(--line);background:var(--mat)}
+.bskc small{color:var(--muted);font-size:12px;line-height:1.5}
+.bskb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:auto}
+dialog .bskb .btn{width:auto;margin:0;background:#24242d;border:1px solid var(--line);color:#e4e4ea}
+dialog .bskb .btn:disabled{opacity:.4;cursor:default}
+
+/* 丟棄能量／道具視窗 */
+dialog:has(.bstrip){width:min(720px,calc(100vw - 24px));max-width:none}
+.bstrip{max-height:62vh;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:8px;text-align:left;scrollbar-width:thin;scrollbar-color:#3a3a48 transparent}
+.bstrip h4{margin:6px 0 0;font-size:14px;color:#f5b041}
+.bsrow{display:flex;gap:14px;align-items:flex-start;padding:10px;border-radius:10px;background:#1d1d24}
+.bsmon{flex:none;width:104px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#e4e4ea}
+dialog .bsmon img{width:64px;aspect-ratio:299/418;object-fit:cover;border-radius:5px;margin:0}
+.bsmon b{display:block;line-height:1.35}.bsmon small{color:var(--muted)}
+.bsgs{display:flex;flex-wrap:wrap;gap:12px 18px}
+.bsg{display:grid;grid-template-columns:76px auto;align-items:start;gap:4px 8px}
+dialog .bscard{width:76px;margin:0;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+dialog .bscard img{display:block;width:100%;aspect-ratio:299/418;object-fit:cover;border-radius:6px;margin:0}
+dialog .bscard:hover img{outline:2px solid #b3a8ff}
+.bsx{font-size:26px;font-weight:900;color:#fff;line-height:1.2}
+.bsg small{grid-column:1/-1;font-size:12px;color:#c4c4d0}
+.bsb{grid-column:1/-1;display:flex;gap:6px}
+dialog .bsb button{width:auto;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:12px;font-weight:700}
+dialog .bsb button:hover{border-color:#b3a8ff}
+dialog .bstrip button:disabled{opacity:.45}
+
+/* 視窗的「隱藏」按鈕；隱藏後縮成上方一條，桌面看得清楚 */
+dialog>button.bhide.bhide{position:absolute;top:12px;right:12px;z-index:3;width:auto;margin:0;padding:5px 12px;border:1px solid var(--line);border-radius:99px;background:#24242d;color:#e4e4ea;font:inherit;font-size:13px;font-weight:700;line-height:1.4}
+dialog>button.bhide.bhide:hover{border-color:#b3a8ff}
+dialog:has(>.bhide) .dchead{padding-right:76px}
+dialog.bmin.bmin[open]{display:block;width:fit-content;min-width:0;max-width:calc(100vw - 24px);max-height:none;margin:6px auto auto;padding:0;border:0;background:none;box-shadow:none;overflow:visible}
+dialog.bmin.bmin::backdrop{background:transparent;backdrop-filter:none}
+dialog.bmin>:not(.bhide){display:none!important}
+dialog.bmin>button.bhide.bhide{position:static;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 18px;border-color:#f5b041;background:#2e2412;color:#f5b041;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+
+/* 音樂、音效開關 */
+.bnote{flex:none;width:32px;height:28px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#8d8d99;font-size:16px;line-height:1;cursor:pointer}
+.bnote.on{color:#f5b041;border-color:#f5b041}
+.bnote:not(.on){text-decoration:line-through}
+.blogt [data-snd].on{border-color:#4b44a8;color:#b3a8ff}
+.bvol{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:#c4c4d0;white-space:nowrap}
+.bvol input{flex:1;min-width:0;padding:0;accent-color:#6d5cf0}
+
+/* 單隻寶可夢身上的卡 */
+dialog .bsg.pk{grid-template-columns:76px}
+dialog .bsg.pk img{width:76px;aspect-ratio:299/418;object-fit:cover;border-radius:6px;margin:0}
+.bsg.pk small{max-width:96px}
+dialog .bsmv{grid-column:1/-1;width:100%;max-width:170px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:12px;cursor:pointer}
+dialog .bsmv option{background:#24242d;color:#e4e4ea}
+.bsb{flex-wrap:wrap}

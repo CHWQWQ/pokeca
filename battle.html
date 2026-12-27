@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>線上對戰｜寶可夢卡牌圖鑑</title>
+<link rel="icon" href="assets/images/logo.png">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/style.css">
+<script>try{if(sessionStorage.getItem("pokeca.pagefx")||(performance.getEntriesByType("navigation")[0]||{}).type==="reload")document.documentElement.classList.add("pfx")}catch(e){}</script>
+<link rel="stylesheet" href="css/battle.css">
+</head>
+<body class="ready">
+
+<!-- ========== 主頁 ========== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4 5 5-7 5 7 4-5v12H3z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/></symbol>
+</svg>
+<div class="app">
+  <header class="side">
+    <a class="logo" href="index.html"><img class="logo-img" src="assets/images/logo.png" alt="卡牌圖鑑 logo"><span>卡牌<b>圖鑑</b></span></a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+    <div class="side-btns">
+      <button id="rand" title="隨機抽一張卡"><svg class="i"><use href="#i-dice"/></svg></button>
+      <button id="toTop" title="回到頂端"><svg class="i"><use href="#i-up"/></svg></button>
+      <button id="soundBtn" title="音效：關" aria-pressed="false"><svg class="i"><use href="#i-sound"/></svg></button>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="index.html"><svg class="i"><use href="#i-home"/></svg>首頁</a>
+      <a href="guide.html"><svg class="i"><use href="#i-book"/></svg>遊戲介紹</a>
+      <a href="cards.html"><svg class="i"><use href="#i-cards"/></svg>卡牌資料庫</a>
+      <a href="decks.html"><svg class="i"><use href="#i-crown"/></svg>牌組環境</a>
+      <a href="build.html"><svg class="i"><use href="#i-layers"/></svg>組牌</a>
+      <a href="battle.html" class="on" aria-current="page"><svg class="i"><use href="#i-sword"/></svg>線上對戰</a>
+      <a href="contact.html"><svg class="i"><use href="#i-mail"/></svg>意見反饋</a>
+    </nav>
+    <small>非官方粉絲介紹頁<br>僅供個人學習、非商業用途</small>
+  </header>
+
+  <div class="content">
+  <main id="top">
+    <header class="topbar">
+      <div class="ico"><svg class="i"><use href="#i-sword"/></svg></div>
+      <div><h1>線上對戰</h1><p id="pageSub">開一個房間，把房號傳給朋友，用自己組的牌組對戰</p></div>
+      <div class="pills">
+        <span class="pill" id="netPill"><span class="netdot"></span>尚未連線</span>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <!-- 大廳：選牌組、開房間 / 加入房間 -->
+      <section class="panel" id="lobby">
+        <div class="panel-head"><div><h2><svg class="i"><use href="#i-sword"/></svg>對戰大廳</h2><p>兩個人各自打開這一頁：一個人開房間，另一個人輸入房號加入</p></div></div>
+        <div class="panel-body lobby">
+          <div class="lstep">
+            <h3><span>1</span>你的名字和牌組</h3>
+            <label class="lfield">暱稱<input id="bName" maxlength="12" placeholder="例如：小智" autocomplete="nickname"></label>
+            <label class="lfield">牌組<select id="bDeck"></select></label>
+            <div class="lcode" id="bCodeRow" hidden>
+              <input id="bCode" placeholder="貼上 PK1- 開頭的牌組代碼">
+            </div>
+            <p class="lmsg" id="bDeckInfo"></p>
+          </div>
+          <div class="lstep">
+            <h3><span>2</span>開房間或加入</h3>
+            <button class="btn on big" id="bCreate" type="button">開一個新房間</button>
+            <div class="ldiv"><span>或</span></div>
+            <div class="ljoin"><input id="bRoom" maxlength="6" placeholder="輸入 6 碼房號" autocomplete="off"><button class="btn" id="bJoin" type="button">加入</button></div>
+            <div class="lroom" id="bRoomBox" hidden></div>
+            <p class="lmsg" id="bMsg" role="status"></p>
+          </div>
+          <div class="lstep lhelp">
+            <h3><span>?</span>怎麼玩</h3>
+            <p><button class="btn" type="button" data-skin>換牌背／桌面圖片</button></p>
+            <ul>
+              <li>這是「手動桌面」：像真的在桌上打牌，抽牌、出牌、放傷害指示物都由自己操作，<b>程式不判定招式效果</b>，規則請雙方自己遵守。</li>
+              <li>每個人只動自己這一邊：攻擊時點自己戰鬥場的寶可夢選招式，<b>對手的畫面會跳出傷害</b>，由對手確認（可以改數字、算弱點）後套用；擊倒對手後自己點獎賞卡，確認後拿牌。</li>
+              <li>點自己的寶可夢可以選招式、特性、受傷、狀態，按「身上的卡／丟棄」可以看牠身上有哪些卡，並丟棄、放回手牌或移到別隻；<b>點對方的寶可夢可以放傷害指示物，戰鬥場的還能加特殊狀態</b>。點牌庫可以抽牌、洗牌、搜尋。手牌上方的按鈕可以一次抽好幾張、把全部手牌洗回牌庫或丟棄。</li>
+              <li>手牌上方會自動記錄這回合<b>有沒有手填能量、用過支援者</b>，雙方都看得到；記錯了點一下就能更正，換回合時自動清掉。</li>
+              <li>備戰區平常最多 5 隻；有卡牌效果時可以放到 <b>8 隻</b>（標「效果」的 3 格）。效果結束後請自己把多的寶可夢丟到棄牌區。</li>
+              <li>右上角的 <b>☰ 對戰紀錄</b> 可以打開紀錄、傳訊息和離開對戰；旁邊會顯示最新一筆。</li>
+              <li>攻擊處理完會<b>自動結束回合</b>：擊倒對手會先請你拿獎賞卡；招式有效果時會先問你效果處理完沒。手牌上方的「<b>丟棄能量／道具</b>」可以一次看到所有寶可夢身上的卡。</li>
+              <li>跳出來的視窗擋到桌面時，按右上角的「<b>隱藏</b>」就會縮成上方一條，點它就回來。警告視窗要當場回答，不能隱藏。</li>
+              <li>對戰時有音效和背景音樂：右上角的 <b>♪</b> 開關音樂，音效開關和音量在「☰ 對戰紀錄」裡。</li>
+              <li>卡片也可以<b>直接拖移</b>：手牌、牌庫最上面那張、搜尋牌庫的卡都能拖到戰鬥場、備戰區、棄牌區…，拖的時候能放的地方會亮起來。</li>
+              <li>從牌庫或獎賞卡拿到手牌的卡會出現在「公開區」，讓對手知道你拿了幾張；要給對手看就點它「翻開」。也可以把卡拖進公開區展示。</li>
+              <li>開局：雙方各抽 7 張，把基礎寶可夢蓋著放到戰鬥場和備戰區，按「準備好了」後同時翻開，自動放 6 張獎賞卡。</li>
+              <li>連線是兩台電腦直接連（WebRTC），配對時會用到 PeerJS 的公用伺服器；對戰內容不會存在任何伺服器上。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 對戰桌 -->
+      <section class="panel" id="table" hidden>
+        <div class="bt">
+          <div class="btmain">
+            <div class="bbar"><span class="blast" id="bLast"></span><button class="bnote" type="button" data-snd="bgm" aria-label="背景音樂">♪</button><button class="bburger" type="button" id="bLogBtn" data-a="log" aria-expanded="false" aria-controls="bLogBox"><span class="netdot" id="bNet"></span><i></i>對戰紀錄<em id="bUnread" hidden></em></button></div>
+            <div class="bside opp" id="oppSide"></div>
+            <div class="bmid" id="bMid"></div>
+            <div class="bside me" id="meSide"></div>
+            <div class="bhand" id="meHand"></div>
+          </div>
+          <aside class="blog" id="bLogBox" aria-label="對戰紀錄">
+            <div class="blogh"><b>對戰紀錄</b><span id="bRoomTag"></span><button class="bclose" type="button" data-a="log" aria-label="關閉紀錄">×</button></div>
+            <div class="blogt"><button class="btn sm" type="button" data-skin>換牌背／桌面</button><button class="btn sm" type="button" data-a="leave">離開對戰</button><button class="btn sm" type="button" data-snd="sfx">音效：<span>開</span></button><button class="btn sm" type="button" data-snd="bgm">音樂：<span>開</span></button><label class="bvol">音樂音量<input id="bVol" type="range" min="0" max="100" step="5" value="40"></label></div>
+            <ol class="bloglist" id="bLog"></ol>
+            <form class="bchat" id="bChat"><input id="bChatIn" maxlength="80" placeholder="傳訊息給對手…" autocomplete="off"><button class="btn" type="submit">送出</button></form>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-foot">
+    <div class="foot-grid">
+      <section class="foot-brand">
+        <a class="logo" href="index.html"><img class="logo-img" src="assets/images/logo.png" alt="卡牌圖鑑 logo"><span>卡牌<b>圖鑑</b></span></a>
+        <p>非官方的寶可夢集換式卡牌介紹網站，只供學習與介紹、沒有商業用途。</p>
+      </section>
+      <nav class="foot-nav" aria-label="網站導覽">
+        <h2>網站導覽</h2>
+        <a href="index.html">首頁</a><a href="guide.html">遊戲介紹</a><a href="cards.html">卡牌資料庫</a><a href="decks.html">牌組環境</a><a href="build.html">組牌</a><a href="battle.html">線上對戰</a><a href="contact.html">意見反饋</a>
+      </nav>
+      <section class="foot-src">
+        <h2>資料來源</h2>
+        <p>卡片資料：<a href="https://asia.pokemon-card.com/tw/" target="_blank" rel="noopener">寶可夢集換式卡牌遊戲官方網站</a></p>
+        <p>牌組資料來源：<a href="https://www.pokeca.gg/meta" target="_blank" rel="noopener">pokeca.gg</a>（牌組類型統計，不是單一玩家的 60 張牌表）</p>
+        <p>連線：<a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a>（WebRTC 點對點）</p>
+      </section>
+    </div>
+    <p class="copy">卡片圖片與文字版權屬於 The Pokémon Company 及相關權利人 · 最後更新 2026/12/25</p>
+  </footer>
+  </div>
+</div>
+
+<div class="bmenu" id="bMenu" role="menu" hidden></div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/data/cards.js"></script>
+<script src="js/main.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/battle-sound.js"></script>
+<script src="js/battle.js"></script>
+</body>
+</html>
