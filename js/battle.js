@@ -152,7 +152,7 @@ function allowed(t){
     case 'ready': return p==='setup'&&!B.oppReady;
     case 'turn': case 'attack': return play&&B.turn==='op'; // 只有輪到對手時，他才能攻擊或結束回合
     case 'atkdone': return play&&!!B.atkOut&&!B.atkOut.done;
-    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': case 'ability': case 'deck': case 'disc': return play;
+    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': case 'ability': case 'deck': case 'disc': case 'att': return play;
     case 'rematch': return p==='over'&&!B.rem.op;
     case 'side': case 'log': case 'chat': case 'coin': case 'reveal': case 'sfx': return p!=='lobby';
   }
@@ -180,6 +180,7 @@ function onData(m){
       sfx('attack'); renderMid(); openAtk(); break;
     case 'sfx': sfx(String(m.k)); break;
     case 'deck': case 'disc': onPileFx(m.t,m); break;
+    case 'att': if(Object.hasOwn(AFX,String(m.k))) showAtt(false,num(m.sid,1e8),String(m.k),num(m.id,1e8),num(m.n,60)||1); break;
     case 'ability': showAbility(num(m.id,1e8),String(m.name||'').slice(0,30),B.oppName); break;
     case 'dmg': { const s=findSt(num(m.sid,1e8)), n=Math.max(-500,Math.min(500,Math.trunc(+m.n)||0)); if(B.phase!=='play'||!s||!n) break;
       const was=s.dmg; s.dmg=Math.max(0,s.dmg+n); if(s.dmg===was) break;
@@ -191,7 +192,7 @@ function onData(m){
       else break;
       commit(); if(menuRe) menuRe(); break; }
     case 'strip': if(B.phase!=='play') break;
-      A.strip(num(m.sid,1e8),String(m.name||''),num(m.n,60),B.oppName); commit(); if(menuRe) menuRe(); if(STRIP&&dlg.open) STRIP(); break;
+      A.strip(num(m.sid,1e8),String(m.name||''),num(m.n,60),B.oppName,m.to==='hand'?'hand':''); commit(); if(menuRe) menuRe(); if(STRIP&&dlg.open) STRIP(); break;
     case 'atkdone': if(B.atkOut){ B.atkOut.done=true; afterAttack(); } break;
     case 'ko': { const c=card(num(m.id,1e8)), n=(B.atkOut&&B.prizeDue?B.koN:0)+(c.prize||1); if(B.atkOut) B.prizeDue=true; // 同一次攻擊擊倒好幾隻就加起來
       B.koN=n; toast(`${cn(c.id)} 昏厥：你可以拿 ${n} 張獎賞卡`); break; }
@@ -410,6 +411,16 @@ const DISCFX={
   show:[DFX.take[0],n=>`公開${n}張`], lost:[DFX.drop[0],n=>`放逐${n}張`],
 };
 const LOOKS=['search','ltop','lbot','look'];
+// 從寶可夢身上拿走能量、道具：雙方都在那隻寶可夢上看到圖案和卡名，2 秒後消失
+const AFX={drop:['丟棄',DFX.drop[0]],hand:['回手牌',DFX.take[0]]};
+let attTags=[];
+function showAtt(mine,sid,k,id,n){
+  const g=document.createElement('span'), t=`${AFX[k][0]} ${cn(id)}${n>1?`×${n}`:''}`; g.className=`bdfx batx dk-${k==='drop'?'drop':'take'}`; g.setAttribute('role','status');
+  g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${AFX[k][1]}</svg><b>${esc(t)}</b>`;
+  attTags=attTags.filter(x=>{ const same=x.mine===mine&&x.sid===sid; if(same) x.g.remove(); return !same; }); const x={mine,sid,g}; attTags.push(x);
+  setTimeout(()=>{ g.remove(); attTags=attTags.filter(y=>y!==x); },2000); paintAtt();
+}
+function paintAtt(){ attTags.forEach(x=>{ const c=document.querySelector(`#${x.mine?'meSide':'oppSide'} .bst[data-sid="${x.sid}"]`); if(c) c.closest('.bslot').append(x.g); else x.g.remove(); }); }
 // 對手牌庫上的圖案：看牌庫時一直亮著（look），其他動作顯示 2 秒（fx）；連續同一種動作會把張數加起來
 const OFX={deck:{map:DFX,at:'#oppSide .bpile'},disc:{map:DISCFX,at:'#oppSide [data-a=odiscard]'}}; // 每一疊各記各的：{look, fx, timer, tag}
 function onPileFx(p,m){
@@ -485,10 +496,12 @@ const A={
   swap(sid){ const k=B.S.bench.findIndex(s=>s.sid===sid); if(k<0) return; const b=B.S.bench[k], a=B.S.active;
     if(a){ a.st={poison:false,burn:false,cond:''}; B.S.bench[k]=a; } else B.S.bench.splice(k,1);
     B.S.active=b; act(`把 ${cn(topOf(b))} 換到戰鬥場${a?`，${cn(topOf(a))} 回到備戰區`:''}`); },
-  detach(sid,k,to){ const s=findSt(sid), id=s.att.splice(k,1)[0]; if(to==='hand') B.S.hand.push(id); else toDisc([id],'drop','board'); act(`把 ${cn(topOf(s))} 身上的 ${cn(id)} ${to==='hand'?'放回手牌':'丟到棄牌區'}`); },
-  strip(sid,name,n,by){ const s=findSt(sid); if(!s) return; let c=0;
-    while(c<n){ const k=s.att.findIndex(id=>cn(id)===name); if(k<0) break; toDisc([s.att.splice(k,1)[0]],'drop','board'); c++; }
-    if(c) act(`${cn(topOf(s))} 身上的 ${name}${c>1?`×${c}`:''} ${by?`被${by}`:''}丟到棄牌區`); },
+  strip(sid,name,n,by,to){ const s=findSt(sid); if(!s) return; const got=[];
+    while(got.length<n){ const k=s.att.findIndex(id=>cn(id)===name); if(k<0) break; got.push(s.att.splice(k,1)[0]); }
+    const c=got.length; if(!c) return; const hand=to==='hand';
+    if(hand) B.S.hand.push(...got); else toDisc(got,'drop','board');
+    send({t:'att',sid,k:hand?'hand':'drop',id:got[0],n:c}); showAtt(true,sid,hand?'hand':'drop',got[0],c);
+    act(`${cn(topOf(s))} 身上的 ${name}${c>1?`×${c}`:''} ${by?`被${by}`:''}${hand?'放回手牌':'丟到棄牌區'}`); },
   move(sid,k,to){ const s=findSt(sid), o=findSt(to), id=s.att.splice(k,1)[0]; o.att.push(id); act(`把 ${cn(topOf(s))} 身上的 ${cn(id)} 移到 ${cn(topOf(o))}`); },
   ability(sid,name){ const s=findSt(sid); s.ab=!!name; if(name){ send({t:'ability',id:topOf(s),name}); showAbility(topOf(s),name,B.name); } act(name?`${cn(topOf(s))} 使用特性「${name}」`:`${cn(topOf(s))} 的特性改回未使用`); },
   devolve(sid){ const s=findSt(sid); if(s.pk.length<2) return; const id=s.pk.pop(); B.S.hand.push(id); act(`把 ${cn(id)} 退化（放回手牌）`); },
@@ -589,6 +602,7 @@ function renderSide(mine){
     <div class="bbench${v.bench.length>=BENCH&&B.phase!=='setup'?' bfull':''}"${mine?' data-drop="bench"':''}>${bench}</div>
     ${mine?`<div class="bwho">${esc(who)}（你）</div>`:''}`;
   if(mine) paintHold(); else paintDeckFx();
+  paintAtt();
   if(D&&D.on) markZones();
 }
 // 公開區：場地上「戰鬥場和牌庫中間」那一格。給對手看「我拿了什麼」，或把卡拖進來展示；卡多了會疊成扇形
@@ -1120,24 +1134,26 @@ function openStrip(one=null){
   const groups=s=>[...s.att.reduce((m,id)=>{ const n=cn(id), g=m.get(n)||{id,name:n,n:0}; g.n++; return m.set(n,g); },new Map()).values()];
   const cell=(s,mine,g)=>{ const d=`data-m="${mine?1:''}" data-sid="${s.sid}" data-name="${esc(g.name)}"`, others=one&&mine?stacks().filter(o=>o!==s):[];
     return `<div class="bsg"><button type="button" class="bscard" ${d} data-n="1" title="丟棄 1 張 ${esc(g.name)}">${pic(g.id)}</button>${g.n>1?`<b class="bsx">×${g.n}</b>`:''}
-      <small>${esc(g.name)}</small><span class="bsb"><button type="button" ${d} data-n="1">丟 1 張</button>${g.n>1?`<button type="button" ${d} data-n="${g.n}">全丟</button>`:''}${one&&mine?`<button type="button" ${d} data-to="hand">回手牌</button>`:''}</span>
+      <small>${esc(g.name)}</small><span class="bsb"><button type="button" ${d} data-n="1">丟 1 張</button>${g.n>1?`<button type="button" ${d} data-n="${g.n}">全丟</button>`:''}</span>
+      <span class="bsb back"><button type="button" ${d} data-n="1" data-to="hand">${g.n>1?'回手牌 1 張':'回手牌'}</button>${g.n>1?`<button type="button" ${d} data-n="${g.n}" data-to="hand">全部回手牌</button>`:''}</span>
       ${others.length?`<select class="bsmv" ${d} aria-label="把 ${esc(g.name)} 移到"><option value="">移到…</option>${others.map(o=>`<option value="${o.sid}">${o===B.S.active?'戰鬥場':'備戰區'}：${esc(cn(topOf(o)))}</option>`).join('')}</select>`:''}</div>`; };
   const cells=(s,mine)=>groups(s).map(g=>cell(s,mine,g)).join('');
   const row=(s,mine,act0)=>`<div class="bsrow"><div class="bsmon">${pic(topOf(s))}<span><b>${esc(cn(topOf(s)))}</b><small>${act0?'戰鬥場':'備戰區'}</small></span></div><div class="bsgs">${cells(s,mine)}</div></div>`;
   const side=(v,mine)=>{ const l=[v?.active,...(v?.bench||[])].filter(s=>s&&s.att?.length); return l.length?l.map(s=>row(s,mine,v.active===s)).join(''):'<p class="bnone">身上沒有能量或道具</p>'; };
   const single=s=>`<h4>附加的能量、道具（${s.att.length} 張）</h4><div class="bsrow"><div class="bsgs">${cells(s,one.mine)||'<p class="bnone">沒有附加的卡</p>'}</div></div>
     <h4>寶可夢卡（${s.pk.length} 張）</h4><div class="bsrow"><div class="bsgs">${[...s.pk].reverse().map((id,i)=>`<div class="bsg pk">${pic(id)}<small>${esc(cn(id))}<br>${i?'墊在下面':'目前'}</small></div>`).join('')}</div></div>`;
+  let note='';
   const draw=()=>{ const top=dlg.querySelector('.bstrip')?.scrollTop||0;
     const s=one&&(one.mine?findSt(one.sid):[B.opp?.active,...(B.opp?.bench||[])].find(x=>x&&x.sid===one.sid));
     if(one&&!s?.pk) return dlg.close(); // 這隻已經不在場上
-    dlg.innerHTML=`<h3 class="dchead">${one?`${one.mine?'':'對方的 '}${esc(cn(topOf(s)))} 身上的卡`:'丟棄能量／道具'}</h3><p class="dcsub">點能量或道具的卡片就丟 1 張到棄牌區。${one&&!one.mine?'對方的卡要因為卡牌效果才丟。':''}</p>
+    dlg.innerHTML=`<h3 class="dchead">${one?`${one.mine?'':'對方的 '}${esc(cn(topOf(s)))} 身上的卡`:'丟棄能量／道具'}</h3><p class="dcsub">點能量或道具的卡片就丟 1 張到棄牌區；按「回手牌」就${one&&!one.mine?'回到對方的':'拿回'}手牌。${one&&!one.mine?'對方的卡要因為卡牌效果才丟。':''}</p><p class="bsnote" role="status">${note?`✓ ${esc(note)}`:''}</p>
       <div class="bstrip">${one?single(s):`<h4>你的寶可夢</h4>${side(B.S,true)}<h4>${esc(B.oppName)} 的寶可夢（因卡牌效果才丟）</h4>${side(B.opp,false)}`}</div><button type="button" id="stOk">完成</button>`;
     $('stOk').onclick=()=>dlg.close(); dlg.querySelector('.bstrip').scrollTop=top;
     const at=(sid,name)=>findSt(+sid)?.att.findIndex(id=>cn(id)===name)??-1;
     dlg.querySelectorAll('button[data-name]').forEach(b=>b.onclick=()=>{ const {sid,name,n,m,to}=b.dataset;
-      if(to){ const k=at(sid,name); if(k>=0) A.detach(+sid,k,to); commit(); draw(); }
-      else if(m){ A.strip(+sid,name,+n); commit(); draw(); }
-      else { dlg.querySelectorAll('button[data-name]').forEach(x=>x.disabled=!x.dataset.m); send({t:'strip',sid:+sid,name,n:+n}); } });
+      note=`${name}${n>1?`×${n}`:''} ${to?(m?'拿回手牌了':'回到對方手牌了'):'丟棄了'}`;
+      if(m){ A.strip(+sid,name,+n,'',to); commit(); draw(); }
+      else { dlg.querySelectorAll('button[data-name]').forEach(x=>x.disabled=!x.dataset.m); send({t:'strip',sid:+sid,name,n:+n,to:to||''}); } });
     dlg.querySelectorAll('.bsmv').forEach(x=>x.onchange=()=>{ const {sid,name}=x.dataset, k=at(sid,name), t=+x.value; if(k>=0&&findSt(t)) A.move(+sid,k,t); commit(); draw(); });
   };
   dlg.innerHTML=''; STRIP=draw; draw(); if(!dlg.firstElementChild) return void(STRIP=null); dlg.showModal(); onDlgClose(()=>{ STRIP=null; });
