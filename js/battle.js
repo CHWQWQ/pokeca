@@ -66,7 +66,7 @@ const genCode=()=>Array.from({length:6},()=>CODE_CHARS[Math.random()*CODE_CHARS.
 function precheck(){
   B.name=($('bName').value.trim()||'玩家').slice(0,12); localStorage.setItem(LS_NAME,B.name);
   B.deck=readDeck(); if(!B.deck){ msg('先選一副可以用的牌組','bad'); playSound('err'); return false; }
-  if(typeof Peer==='undefined'){ msg('連線元件載入失敗，請確認有連上網路後重新整理','bad'); return false; }
+  if(typeof Peer==='undefined'){ msg('連線元件載入失敗，請重新整理這一頁','bad'); return false; }
   return true;
 }
 function lockLobby(on){ ['bCreate','bJoin','bRoom','bDeck','bName','bCode'].forEach(id=>$(id).disabled=on); }
@@ -86,7 +86,7 @@ function createRoom(tries=0){
   });
   peer.on('disconnected',()=>{ if(!peer.destroyed) setTimeout(()=>{ if(!peer.destroyed&&peer.disconnected) peer.reconnect(); },2000); }); // 和配對伺服器斷線就重連，房號才不會失效
   peer.on('connection',c=>{
-    if(B.conn&&B.conn.open){ c.on('open',()=>{ c.send({t:'full'}); setTimeout(()=>c.close(),400); }); return; }
+    if(B.conn){ c.on('open',()=>{ c.send({t:'full'}); setTimeout(()=>c.close(),400); }); setTimeout(()=>c.close(),SLOT_MS); return; } // 位子有人（包含還在連線中的）就拒絕
     attach(c);
   });
   peer.on('error',e=>{
@@ -102,18 +102,27 @@ function joinRoom(code){
   const peer=B.peer=new Peer();
   peer.on('open',()=>attach(peer.connect(PREFIX+code,{reliable:true})));
   peer.on('error',netError);
-  setTimeout(()=>{ if(B.peer===peer&&!peer.destroyed&&B.phase==='lobby'&&B.role==='guest'&&!(B.conn&&B.conn.open)){ msg('連不上這個房間：確認房號正確、房主還開著頁面','bad'); net('連線失敗','bad'); lockLobby(false); peer.destroy(); } },15000);
+  setTimeout(()=>{ if(B.peer===peer&&!peer.destroyed&&B.phase==='lobby'&&B.role==='guest'&&!(B.conn&&B.conn.open)){ msg('連不上這個房間：確認房號正確、房主還開著頁面','bad'); net('連線失敗','bad'); lockLobby(false); B.conn=null; peer.destroy(); } },15000);
 }
 function netError(e){
   const t={ 'peer-unavailable':'找不到這個房間：房號可能打錯，或房主已經關掉頁面', 'network':'網路連線有問題', 'server-error':'配對伺服器暫時連不上，稍後再試', 'browser-incompatible':'這個瀏覽器不支援點對點連線' }[e.type]||('連線出錯：'+e.type);
-  if(B.phase==='lobby'){ msg(t,'bad'); lockLobby(false); $('bRoomBox').hidden=true; B.peer&&B.peer.destroy(); } else { addLog(t,'sys'); toast(t); }
+  if(B.phase==='lobby'){ msg(t,'bad'); lockLobby(false); $('bRoomBox').hidden=true; B.conn=null; B.peer&&B.peer.destroy(); } else { addLog(t,'sys'); toast(t); }
   net('連線失敗','bad'); playSound('err');
 }
+// 一個房間只有一個位子：收到連線就先佔住，斷線、出錯，或逾時還沒打招呼才讓出來
+const SLOT_MS=15000;
 function attach(c){
-  B.conn=c;
-  c.on('open',()=>{ net(`已連線・房間 ${B.room}`,'ok'); send({t:'hello',name:B.name,deck:B.deck.list.length}); });
-  c.on('data',onData);
-  c.on('close',()=>{ if(B.conn!==c) return; if(B.phase==='lobby'){ B.conn=null; return; } net('對手已離線','bad'); addLog(`${B.oppName} 離開了房間`,'sys'); toast('對手已離線'); B.conn=null; renderMid(); });
+  const old=B.conn; B.conn=c; if(old&&old!==c) old.close();
+  c.on('open',()=>{ if(B.conn!==c) return c.close(); net(`已連線・房間 ${B.room}`,'ok'); send({t:'hello',name:B.name,deck:B.deck.list.length}); });
+  c.on('data',m=>{ if(B.conn===c) onData(m); });
+  c.on('close',()=>release(c));
+  c.on('error',()=>{ if(!c.open) release(c); }); // 已經連上的，真的斷線時會另外收到 close
+  setTimeout(()=>{ if(!c.greeted) release(c); },SLOT_MS); // 還沒 open 的連線關掉時不會有 close 事件，所以要自己計時
+}
+function release(c){
+  if(B.conn!==c) return; B.conn=null; c.close();
+  if(B.phase==='lobby'){ if(B.role==='host') net(`房間 ${B.room}・等待對手`,'wait'); return; }
+  net('對手已離線','bad'); if(c.greeted){ addLog(`${B.oppName} 離開了房間`,'sys'); toast('對手已離線'); } renderMid();
 }
 const send=o=>{ if(B.conn&&B.conn.open) B.conn.send(o); };
 const copy=t=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('已複製'),()=>prompt('複製這段文字',t));
@@ -132,21 +141,38 @@ const cleanStack=s=>{ if(!s||typeof s!=='object') return null; if(s.hidden) retu
 const cleanSide=v=>({deck:num(v?.deck),hand:num(v?.hand),prize:num(v?.prize,6),active:cleanStack(v?.active),
   bench:(Array.isArray(v?.bench)?v.bench:[]).slice(0,BENCH_MAX).map(cleanStack).filter(Boolean),discard:ids(v?.discard),lost:ids(v?.lost),did:{en:num(v?.did?.en,99),sup:num(v?.did?.sup,99)},
   show:(Array.isArray(v?.show)?v.show:[]).slice(0,30).map(e=>{ const o=!!(e&&e.open); return {id:o?num(e.id,1e8):0,open:o,held:!!(e&&e.held),from:Object.hasOwn(FROM,e?.from)?e.from:''}; })});
+// 每種訊息只在該出現的時機才接受：對方是誰、打過招呼沒、遊戲在哪個階段、輪到誰
+function allowed(t){
+  const p=B.phase, greeted=!!B.conn?.greeted, play=p==='play';
+  if(t==='hello') return !greeted; // 每個連線只處理一次
+  if(t==='full') return B.role==='guest'&&p==='lobby'&&!greeted;
+  if(!greeted) return false;
+  switch(t){
+    case 'start': return B.role==='guest'&&(p==='lobby'||p==='over'&&B.rem.me&&B.rem.op);
+    case 'ready': return p==='setup'&&!B.oppReady;
+    case 'turn': case 'attack': return play&&B.turn==='op'; // 只有輪到對手時，他才能攻擊或結束回合
+    case 'atkdone': return play&&!!B.atkOut&&!B.atkOut.done;
+    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': return play;
+    case 'rematch': return p==='over'&&!B.rem.op;
+    case 'side': case 'log': case 'chat': case 'coin': case 'reveal': case 'sfx': return p!=='lobby';
+  }
+  return false;
+}
 function onData(m){
-  if(!m||typeof m!=='object') return;
+  if(!m||typeof m!=='object'||!allowed(m.t)) return;
   switch(m.t){
-    case 'hello': B.oppName=String(m.name||'對手').slice(0,12);
+    case 'hello': B.conn.greeted=true; B.oppName=String(m.name||'對手').slice(0,12);
       if(B.role==='host') hostStart(); break; // 對手離線後換人（或重新）加入，就重新開一場
     case 'start': startGame(m.first===B.role?'me':'op'); break;
-    case 'full': msg('這個房間已經有兩個人了','bad'); net('房間已滿','bad'); lockLobby(false); break;
+    case 'full': msg('這個房間已經有兩個人了','bad'); net('房間已滿','bad'); lockLobby(false); B.conn=null; B.peer.destroy(); break;
     case 'side': B.opp=cleanSide(m.side); renderSide(false); renderMid(); if(menuRe) menuRe(); if(STRIP&&dlg.open) STRIP(); break;
     case 'log': addLog(String(m.text).slice(0,200),'op'); break;
     case 'chat': addLog(`${B.oppName}：${String(m.text).slice(0,80)}`,'chat'); playSound('flip'); break;
     case 'coin': showCoin(m.r==='heads'?'heads':'tails',B.oppName); break;
     case 'reveal': showReveal(ids(m.ids),String(m.why||'給你看的卡').slice(0,60)); break;
     case 'ready': B.oppReady=true; B.oppMull=num(m.mull); addLog(`${B.oppName} 準備好了`,'sys'); bothReady(); renderMid(); break;
-    case 'turn': B.turn='me'; B.turnNo=num(m.no)||B.turnNo+1; startMyTurn(); break;
-    case 'stadium': { if(m.id!=null) m.id=num(m.id,1e8);
+    case 'turn': B.turn='me'; B.turnNo++; startMyTurn(); break;
+    case 'stadium': { if(m.id!=null) m.id=num(m.id,1e8); else if(B.stadium?.owner!=='op') break; // 只能收走他自己的競技場
       if(B.stadium&&B.stadium.owner==='me'&&m.id!=null){ B.S.discard.push(B.stadium.id); }
       B.stadium=m.id==null?null:{id:m.id,owner:'op'}; commit(); break; }
     case 'attack': if(B.phase!=='play') break;
@@ -292,7 +318,7 @@ function gameOver(winner,why){
   addLog(`${winner==='me'?B.name:B.oppName} 獲勝！${why?'（'+why+'）':''}`,'sys');
   playSound(winner==='me'?'ok':'err'); bgmStop(); renderMid();
 }
-function tryRematch(){ if(B.rem.me&&B.rem.op&&B.role==='host') hostStart(); }
+function tryRematch(){ if(B.phase==='over'&&B.rem.me&&B.rem.op&&B.role==='host') hostStart(); }
 
 // ---------- 動作（只改自己這一邊） ----------
 function act(text){ addLog(`${B.name}：${text}`,'me'); send({t:'log',text:`${B.oppName===B.name?'對手':B.name}：${text}`}); }
