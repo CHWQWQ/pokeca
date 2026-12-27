@@ -190,8 +190,8 @@ function openDeck(d,push=true){
       const im=cardImg(c.id), tg=c.tag==='Variant Core'?'Variant':c.tag;
       return `<button class="dcard" data-k="${d.cards.indexOf(c)}">
         ${im?`<img src="${im}" alt="${esc(c.name)}" loading="lazy">`:`<div class="noimg">${esc(c.name)}<br>（沒有圖片）</div>`}
-        <span class="cnt">×${c.avg}</span>${c.tag?`<span class="tg ${tg}">${TAG[c.tag]||esc(c.tag)}</span>`:''}
-        <div class="cap">${esc(c.name)}<br><span>使用率 ${c.usage}%${c.variant?' · '+esc(c.variant):''}</span></div></button>`;}).join('')||'<div class="empty">沒有這類卡片</div>';
+        <span class="cnt">×${+c.avg||0}</span>${c.tag?`<span class="tg ${esc(tg)}">${TAG[c.tag]||esc(c.tag)}</span>`:''}
+        <div class="cap">${esc(c.name)}<br><span>使用率 ${+c.usage||0}%${c.variant?' · '+esc(c.variant):''}</span></div></button>`;}).join('')||'<div class="empty">沒有這類卡片</div>';
   };
   draw('全部');
   deckView.querySelector('#ctabs').onclick=e=>{const b=e.target.closest('button'); if(!b) return;
