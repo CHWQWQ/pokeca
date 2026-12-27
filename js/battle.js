@@ -317,7 +317,7 @@ function coinIntro(){
 const firstTag=mine=>B.first?`<span class="bfirst${(B.first==='me')===mine?' on':''}">${(B.first==='me')===mine?'先攻':'後攻'}</span>`:'';
 function startGame(first){
   Object.assign(B,{phase:'setup',first,turn:null,turnNo:0,ready:false,oppReady:false,mull:0,oppMull:0,opp:null,stadium:null,coin:null,atk:null,atkOut:null,prizeDue:false,koN:1,rem:{me:false,op:false}});
-  tossing?.drop(); clearDeckFx(); B.S=blank(); B.S.deck=shuffle([...B.deck.list]);
+  tossing?.drop(); clearDeckFx(); closeEnd(); B.S=blank(); B.S.deck=shuffle([...B.deck.list]);
   B.pre=[...new Set(B.deck.list)].map(id=>{ const i=new Image(); i.src=card(id).img; return i; }); // 先載好整副牌的圖，中途斷網也看得到
   $('lobby').hidden=true; $('table').hidden=false; $('bLog').innerHTML='';
   $('bRoomTag').textContent=`房間 ${B.room}`;
@@ -327,7 +327,7 @@ function startGame(first){
   drawN(7,true);
   addLog('把基礎寶可夢蓋著放到戰鬥場（必放 1 隻）和備戰區，再按「準備好了」','sys');
   if(!B.S.hand.some(isBasic)) addLog('你的手牌沒有基礎寶可夢，按「重抽」','sys');
-  document.body.classList.add('battling'); bgmStart();
+  document.body.classList.add('battling'); bgmStart('battle');
   commit(); fit(); coinIntro(); if(!wideMq.matches) $('table').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function mulligan(){
@@ -369,7 +369,38 @@ function gameOver(winner,why){
   if(B.phase==='over') return;
   B.phase='over'; B.winner=winner; B.atk=null; clearDeckFx();
   addLog(`${winner==='me'?B.name:B.oppName} 獲勝！${why?'（'+why+'）':''}`,'sys');
-  playSound(winner==='me'?'ok':'err'); bgmStop(); renderMid();
+  const win=winner==='me'; sfx(win?'win':'lose'); bgmStop(); bgmName=win?'win':'lose'; renderMid();
+  endT=[setTimeout(()=>showEnd(win,why),450),setTimeout(()=>bgmStart(),1700)]; // 先聽到開頭的短音效，再接音樂
+}
+// 勝負畫面：獲勝是金色光芒＋彩帶，敗北是灰藍色＋飄落的灰燼。關掉後可以繼續看桌面
+let endEl=null, endT=[];
+function closeEnd(){ endT.forEach(clearTimeout); endT=[]; endEl?.remove(); endEl=null; }
+function showEnd(win,why){
+  closeMenu(); if(dlg.open) dlg.close(); // 視窗開著的話，外面的按鈕會按不到
+  endEl?.remove(); const s=B.S.active||B.S.bench[0], took=6-(win?B.S.prize.length:B.opp?.prize??6);
+  const el=endEl=document.createElement('div'); el.className=`bend ${win?'win':'lose'}`; el.popover='manual'; el.tabIndex=-1; el.setAttribute('role','dialog'); el.setAttribute('aria-label',win?'你獲勝了':'你敗北了');
+  el.innerHTML=`<i class="berays" aria-hidden="true"></i><div class="befx" aria-hidden="true"></div>
+    <div class="bebox">${s?`<div class="becard">${img(topOf(s)).replace(' loading="lazy"','')}</div>`:''}
+      <h2>${win?'獲勝':'敗北'}</h2><p class="bewho">${esc(win?B.name:B.oppName)} 贏了這一場</p>${why?`<p class="bewhy">${esc(why)}</p>`:''}
+      <p class="best">第 ${Math.max(1,roundNo())} 回合結束　・　${win?'你':'對手'}拿了 ${took} 張獎賞卡</p>
+      <div class="bebtn"><button type="button" class="btn on" data-er></button><button type="button" class="btn" data-ex>看桌面</button></div><small class="beop" role="status"></small></div>`;
+  document.body.append(el); el.showPopover(); el.focus({preventScroll:true}); paintEnd();
+  el.querySelector('[data-ex]').onclick=closeEnd; el.onkeydown=e=>{ if(e.key==='Escape') closeEnd(); };
+  el.querySelector('[data-er]').onclick=()=>document.querySelector('#table [data-a=rematch]')?.click();
+  if(calm()) return;
+  const box=el.querySelector('.befx'), R=(a,b)=>a+Math.random()*(b-a), H=innerHeight+60, col=['#f5b041','#ffd666','#ff6b6b','#5ad1a0','#6aa8ff','#c79bff'];
+  for(let i=0;i<(win?80:34);i++){
+    const p=document.createElement('i'), x=R(-60,60), r=R(0,360); p.style.left=R(0,100)+'%';
+    if(win){ p.style.background=col[i%6]; p.style.width=R(6,11)+'px'; p.style.height=R(10,18)+'px'; }
+    box.append(p);
+    p.animate(win?[{transform:`translate(0,-40px) rotate(${r}deg) rotateX(0)`},{transform:`translate(${x}px,${H}px) rotate(${r+R(-300,300)}deg) rotateX(${R(720,1600)}deg)`}]
+      :[{transform:'translate(0,-40px)',opacity:0},{opacity:.7,offset:.2},{transform:`translate(${x}px,${H}px)`,opacity:0}],{duration:win?R(2400,4600):R(7000,12000),delay:win?R(0,2600):R(-6000,3000),iterations:win?2:Infinity,easing:'linear',fill:'both'});
+  }
+}
+// 「再來一場」的狀態跟桌面中間的按鈕一樣
+function paintEnd(){
+  if(!endEl) return; const b=endEl.querySelector('[data-er]'); b.disabled=B.rem.me||!B.conn; b.textContent=B.rem.me?'等對手同意…':'再來一場';
+  endEl.querySelector('.beop').textContent=!B.conn?'對手已經離線':B.rem.op&&!B.rem.me?`${B.oppName} 想再來一場`:'';
 }
 function tryRematch(){ if(B.phase==='over'&&B.rem.me&&B.rem.op&&B.role==='host') hostStart(); }
 
@@ -713,10 +744,10 @@ let ctxEl=null;
 const closeCtx=()=>{ ctxEl?.remove(); ctxEl=null; };
 function ctxMenu(x,y,title,items){
   closeCtx(); const el=ctxEl=document.createElement('div'); el.className='bmenu bctx'; el.popover='manual'; el.setAttribute('role','menu');
-  el.innerHTML=`<div class="bmh">${esc(title)}</div>`+items.map((it,i)=>`<button type="button" role="menuitem" data-i="${i}">${esc(it.label)}</button>`).join('');
+  el.innerHTML=`<div class="bmh">${esc(title)}</div>`+items.map((it,i)=>`<button type="button" role="menuitem" data-i="${i}"${it.off?' disabled':''}>${esc(it.label)}</button>`).join('');
   dlg.append(el); el.showPopover(); const m=el.getBoundingClientRect();
   el.style.left=Math.max(8,x+m.width+12>innerWidth?x-m.width-4:x+4)+'px'; el.style.top=Math.max(8,Math.min(y,innerHeight-m.height-8))+'px';
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ closeCtx(); items[+b.dataset.i].fn(); }); el.querySelector('button').focus({preventScroll:true});
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ closeCtx(); items[+b.dataset.i].fn(); }); el.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
 document.addEventListener('pointerdown',e=>{ if(ctxEl&&!ctxEl.contains(e.target)) closeCtx(); },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ctxEl){ e.preventDefault(); e.stopPropagation(); closeCtx(); } },true); // 只關選單，不關視窗
@@ -760,6 +791,7 @@ function renderMid(){
       <button class="btn" type="button" data-a="concede" ${B.phase==='play'?'':'disabled'}>認輸</button>
       <div class="bcoin" id="bCoin">${coinHtml()}</div></div>`;
   if(D&&D.on) markZones();
+  paintEnd();
 }
 // 最後一次擲硬幣的結果：中間這列重畫時也要留著
 const coinHtml=()=>B.coin?`${coinImg(B.coin.mine,B.coin.r==='tails',B.coin.r)}<b>${B.coin.r==='heads'?'正面':'反面'}</b><small>${esc(B.coin.who)}</small>`:'';
@@ -883,7 +915,7 @@ function picker(title,getList,actions,note='',drag=null){
     dlg.innerHTML=`<h3 class="dchead">${esc(title)}</h3>${note?`<p class="dcsub">${esc(note)}</p>`:''}
       ${actions.length&&list.length?`<div class="bpsel"><b></b><button type="button" data-act>動作…</button><button type="button" data-all>全選／取消</button></div>`:''}
       <div class="bpick">${list.map(({id,k})=>`<div class="bpc" data-s="${k}"${drag?` data-drag="pick" data-k="${k}"`:''}>${actions.length?`<span class="bpi" role="checkbox" tabindex="0" aria-label="${esc(cn(id))}">${img(id)}</span>`:img(id)}<button type="button" class="bpeek" data-peek="${id}" title="看卡片效果" aria-label="看 ${esc(cn(id))} 的效果"><svg viewBox="0 0 24 24" aria-hidden="true">${DFX.search[0]}</svg></button><small>${esc(cn(id))}</small>
-        ${actions.map((a,j)=>`<button class="btn sm" type="button" data-k="${k}" data-j="${j}">${a.label}</button>`).join('')}</div>`).join('')||'<p class="bnone">沒有卡</p>'}</div>
+        ${actions.map((a,j)=>a.on&&!a.on(id)?'':`<button class="btn sm ${a.cls||''}" type="button" data-k="${k}" data-j="${j}"${a.room&&a.room()<1?' disabled title="備戰區滿了"':''}>${a.label}</button>`).join('')}</div>`).join('')||'<p class="bnone">沒有卡</p>'}</div>
       <button type="button" id="bpClose">關閉</button>`;
     dlg.querySelector('#bpClose').onclick=()=>{ dlg.close(); };
     dlg.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>peek(+b.dataset.peek));
@@ -894,7 +926,7 @@ function picker(title,getList,actions,note='',drag=null){
         p.onclick=t; p.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); t(); } }; });
       dlg.querySelector('[data-all]').onclick=()=>{ sel=sel.length===list.length?[]:[...sel,...list.map(x=>x.k).filter(k=>!sel.includes(k))]; paint(); };
       const run1=a=>{ const q=a.back?[...sel].reverse():[...sel]; q.forEach((k,i)=>a.fn(k-q.slice(0,i).filter(x=>x<k).length)); commit(); draw(); }; // 前面拿走幾張，後面的位置就往前幾格
-      const open=(x,y,k=-1)=>ctxMenu(x,y,`選好的 ${sel.length} 張`,[...actions.map(a=>({label:a.label,fn:()=>run1(a)})),...(k>=0?[{label:'看卡片效果',fn:()=>peek(list.find(x=>x.k===k).id)}]:[])]);
+      const open=(x,y,k=-1)=>ctxMenu(x,y,`選好的 ${sel.length} 張`,[...actions.map(a=>({label:a.label,off:!!(a.on&&!sel.every(q=>a.on(list.find(x=>x.k===q).id))||a.room&&a.room()<sel.length),fn:()=>run1(a)})),...(k>=0?[{label:'看卡片效果',fn:()=>peek(list.find(x=>x.k===k).id)}]:[])]);
       dlg.querySelector('[data-act]').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); open(r.left-4,r.bottom+4); };
       dlg.querySelector('.bpick').oncontextmenu=e=>{ e.preventDefault(); const c=e.target.closest('.bpc'), k=c?+c.dataset.s:-1; if(c&&!sel.includes(k)){ sel=[k]; paint(); } if(sel.length) open(e.clientX,e.clientY,k); };
       paint();
@@ -906,12 +938,15 @@ function picker(title,getList,actions,note='',drag=null){
   onDlgClose(()=>{ PK=null; PICK=null; });
 }
 const listOf=arr=>arr.map((id,k)=>({id,k}));
+// 牌庫視窗的「放到備戰區」：只有寶可夢（和化石）有這個按鈕；room 是還能放幾隻
+const benchAct=take=>({label:'放到備戰區',cls:'bpbench',on:canStack,room:()=>B.phase==='play'?BENCH_MAX-B.S.bench.length:0,fn:k=>putCard({from:'deck',take:()=>take(k)},'bench')});
 function openDeckSearch(){
   act('查看自己的牌庫'); deckFx('search');
   picker('搜尋牌庫',()=>listOf(B.S.deck),[
     {label:'加入手牌',fn:k=>{ const id=B.S.deck.splice(k,1)[0]; B.S.hand.push(id); took(id,'deck'); act('從牌庫拿 1 張卡加入手牌（公開區看得到拿了幾張）'); }},
     {label:'加入手牌並公開',fn:k=>{ const id=B.S.deck.splice(k,1)[0]; B.S.hand.push(id); took(id,'deck'); B.S.show[B.S.show.length-1].open=true; act(`從牌庫把 ${cn(id)} 加入手牌（公開給對手看）`); }},
     {label:'丟棄',fn:k=>{ const id=B.S.deck.splice(k,1)[0]; toDisc([id],'drop','deck'); deckFx('drop'); act(`從牌庫把 ${cn(id)} 丟到棄牌區`); }},
+    benchAct(k=>B.S.deck.splice(k,1)[0]),
   ],'找完記得洗牌（關閉後會自動洗牌）',{arr:B.S.deck,from:'deck'});
   onDlgClose(()=>{ deckFx('off'); shuffle(B.S.deck); act('洗了牌庫'); commit(); });
 }
@@ -933,6 +968,7 @@ function openRange(low,a,b){
     {label:'放到最上面',back:true,fn:k=>{ B.S.deck.unshift(take(k)); deckFx('top'); view=view.map(q=>q+1); act(`把${where}其中 1 張放到最上面`); }},
     {label:'放到最下面',fn:k=>{ B.S.deck.push(take(k)); deckFx('bottom'); act(`把${where}其中 1 張放到最下面`); }},
     {label:'丟棄',fn:k=>{ const id=take(k); toDisc([id],'drop','deck'); deckFx('drop'); act(`把${where}的 ${cn(id)} 丟到棄牌區`); }},
+    benchAct(take),
   ],`${low?'最左邊是最下面那張。':a===1?'最左邊是最上面那張。':''}選好幾張放回時，第 1 張在最上面。`,{arr:B.S.deck,from:'deck',at:k=>view[k],onTake:gone,cut:n=>{ view=view.filter(q=>q>=n).map(q=>q-n); }});
   onDlgClose(()=>deckFx('off'));
 }
@@ -1082,6 +1118,12 @@ const prizeTaken=()=>{ if(B.prizeDue){ B.prizeDue=false; setTimeout(afterAttack)
 const SPREAD=/對手的(?:[^。，]{0,14}?\d+隻|所有|全部|全體)(?:備戰)?寶可夢(?!的數量)|對手的備戰寶可夢(?!的(?:相同)?數量)|選擇對手的寶可夢/;
 const otherDmg=t=>{ const m=(t.split('。').find(x=>SPREAD.test(x))||'').match(/(\d+)(點傷害|個傷害指示物)/); return m?m[1]*(m[2][0]==='個'?10:1):0; };
 const foes=()=>[B.opp?.active,...(B.opp?.bench||[])].filter(s=>s&&s.pk);
+// 攻擊視窗裡，寶可夢身上的道具和能量（道具排前面，一樣的疊成 ×n），點一下看效果
+function gearHtml(s){
+  const n=new Map(); s.att.forEach(id=>n.set(id,(n.get(id)||0)+1));
+  return n.size?`<span class="bgears">${[...n].sort((a,b)=>isEnergy(a[0])-isEnergy(b[0])).map(([id,k])=>`<button type="button" class="bgear${isEnergy(id)?'':' tool'}" data-gear="${id}" title="看 ${esc(cn(id))} 的效果">${img(id).replace(' loading="lazy"','')}<span>${esc(cn(id))}${k>1?`<b>×${k}</b>`:''}</span></button>`).join('')}</span>`:'<span class="bgears none">沒有能量和道具</span>';
+}
+dlg.addEventListener('click',e=>{ const b=e.target.closest('[data-gear]'); if(b){ e.preventDefault(); peek(+b.dataset.gear); } });
 function startAttack(s,a){
   if(B.atkOut) return toast('這次攻擊還在等對手處理');
   const dmg=String(a.damage||''), eff=a.effect||'', spread=SPREAD.test(eff), base=parseInt(dmg)||0;
@@ -1096,7 +1138,7 @@ function startAttack(s,a){
   dlg.innerHTML=`<div class="batk wide"><h3 class="dchead">${esc(a.name)}${dmg?`　${esc(dmg)}`:''}</h3>${eff?`<p class="dcsub">${esc(eff)}</p>`:''}
     <p class="dcsub"><b>要打哪幾隻？</b>勾選後填各自的傷害；沒有傷害就都不勾。</p>
     <div class="bhits">${list.map(x=>{ const c=card(topOf(x)), main=x===act0, on=main&&(base>0||!spread); return `<label class="bhit"><input type="checkbox" data-h="${x.sid}" ${on?'checked':''}>${img(topOf(x)).replace(' loading="lazy"','')}
-      <span><b>${esc(cn(topOf(x)))}</b><small>${main?'戰鬥場':'備戰區'}${c.hp?`・HP ${Math.max(0,c.hp-x.dmg)}/${c.hp}`:''}</small></span><span class="bhn"><small>傷害</small><input type="number" min="0" max="9999" step="10" data-n="${x.sid}" value="${main&&(base||!spread)?base:other}" aria-label="${esc(cn(topOf(x)))} 的傷害"></span></label>`; }).join('')}</div>
+      <span><b>${esc(cn(topOf(x)))}</b><small>${main?'戰鬥場':'備戰區'}${c.hp?`・HP ${Math.max(0,c.hp-x.dmg)}/${c.hp}`:''}</small>${gearHtml(x)}</span><span class="bhn"><small>傷害</small><input type="number" min="0" max="9999" step="10" data-n="${x.sid}" value="${main&&(base||!spread)?base:other}" aria-label="${esc(cn(topOf(x)))} 的傷害"></span></label>`; }).join('')}</div>
     ${list.length>1?'<div class="batkr"><button type="button" class="sub" id="akB">勾選全部備戰區</button><button type="button" class="sub" id="akX">全部不勾</button></div>':''}
     <div class="batkr"><button type="button" id="akGo">宣告攻擊</button><button type="button" class="sub" id="akNo">取消</button></div></div>`;
   const box=sid=>dlg.querySelector(`[data-h="${sid}"]`), val=sid=>num(dlg.querySelector(`[data-n="${sid}"]`).value,9999);
@@ -1118,7 +1160,7 @@ function settle(sids){
 function openMulti(k,hs,weak,res,rv){
   dlg.innerHTML=`<div class="batk wide"><h3 class="dchead">${esc(B.oppName)} 使用「${esc(k.name)}」</h3>${k.effect?`<p class="dcsub">${esc(k.effect)}</p>`:''}
     <p class="dcsub"><b>打到你的 ${hs.length} 隻寶可夢</b>，數字可以改，沒受傷就填 0。</p>
-    <div class="bhits">${hs.map(h=>{ const s=findSt(h.sid), main=s===B.S.active; return `<div class="bhit">${img(topOf(s)).replace(' loading="lazy"','')}<span><b>${esc(cn(topOf(s)))}</b><small>${main?'戰鬥場':'備戰區'}</small><small class="bhp" data-hp="${h.sid}"></small>
+    <div class="bhits">${hs.map(h=>{ const s=findSt(h.sid), main=s===B.S.active; return `<div class="bhit">${img(topOf(s)).replace(' loading="lazy"','')}<span><b>${esc(cn(topOf(s)))}</b><small>${main?'戰鬥場':'備戰區'}</small><small class="bhp" data-hp="${h.sid}"></small>${gearHtml(s)}
       ${main?`<span class="bhw"><button type="button" class="${weak?'hint':''}" id="akW">弱點 ×2${weak?'（符合）':''}</button><button type="button" class="${res?'hint':''}" id="akR">抵抗力 −${rv}${res?'（符合）':''}</button></span>`:''}</span>
       <span class="bhn"><small>傷害</small><input type="number" min="0" max="9999" step="10" data-n="${h.sid}" value="${h.n}" aria-label="${esc(cn(topOf(s)))} 受到的傷害"></span></div>`; }).join('')}</div>
     <div class="batkr"><button type="button" id="akGo">套用傷害</button><button type="button" class="sub" id="akNo">都沒有受到傷害</button></div></div>`;
@@ -1143,6 +1185,7 @@ async function openAtk(){
   if(hs.length>1) return openMulti(k,hs,weak,res,rv);
   dlg.innerHTML=`<div class="batk"><h3 class="dchead">${esc(B.oppName)} 使用「${esc(k.name)}」</h3>${k.effect?`<p class="dcsub">${esc(k.effect)}</p>`:''}
     <label class="lfield">受到攻擊的寶可夢<select id="akT">${all.map(s=>`<option value="${s.sid}"${one&&one.sid===s.sid?' selected':''}>${s===B.S.active?'戰鬥場':'備戰區'}：${esc(cn(topOf(s)))}</option>`).join('')}</select></label>
+    <div id="akGear"></div>
     <label class="lfield">傷害<input id="akN" type="number" min="0" max="9999" step="10" value="${one?one.n:k.dmg}"></label>
     <div class="batkr"><button type="button" class="sub${weak?' hint':''}" id="akW">弱點 ×2${weak?'（符合）':''}</button><button type="button" class="sub${res?' hint':''}" id="akR">抵抗力 −${rv}${res?'（符合）':''}</button></div>
     <p class="batkhp" id="akHp" role="status"></p>
@@ -1151,7 +1194,8 @@ async function openAtk(){
   const show=()=>{ const s=tgt(), hp=card(topOf(s)).hp; $('akHp').textContent=hp?`HP ${Math.max(0,hp-s.dmg)} → ${Math.max(0,hp-s.dmg-val())}（最大 ${hp}）`:''; };
   const done=n=>{ const s=tgt(); B.atk=null; dlg.close(); if(n) A.dmg(s.sid,n); else act(`${cn(topOf(s))} 沒有受到傷害`); commit(); settle(n?[s.sid]:[]); };
   $('akW').onclick=()=>{ $('akN').value=val()*2; show(); }; $('akR').onclick=()=>{ $('akN').value=Math.max(0,val()-rv); show(); };
-  $('akN').oninput=$('akT').onchange=show; $('akN').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); done(val()); } };
+  const gear=()=>{ $('akGear').innerHTML=gearHtml(tgt()); }; gear();
+  $('akN').oninput=show; $('akT').onchange=()=>{ show(); gear(); }; $('akN').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); done(val()); } };
   $('akGo').onclick=()=>done(val()); $('akNo').onclick=()=>done(0);
   show(); dlg.showModal(); $('akGo').focus();
 }

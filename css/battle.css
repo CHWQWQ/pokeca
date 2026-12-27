@@ -419,3 +419,45 @@ dialog .cpeek .cpf{color:#a9a9b8;font-size:13px}
 .cps strong{float:right;font-size:17px}
 dialog .cpeek .cpx{width:100%;margin:14px 0 0}
 @media (max-width:767px){ .cpeek{grid-template-columns:1fr;gap:12px} dialog .cpeek>img{width:170px;margin:0 auto} }
+dialog .bpc .btn.bpbench{background:#3a2c12;border-color:#7a5a1e;color:#f5b041}
+dialog .bpc .btn:disabled{opacity:.4;cursor:default}
+/* 勝負畫面 */
+.bend{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;overflow:hidden;outline:none;color:#fff;text-align:center;animation:beIn .35s ease-out both}
+.bend:popover-open{display:grid;place-items:center}
+.bend.win{background:radial-gradient(circle at 50% 42%,rgba(140,88,14,.95),rgba(40,22,6,.96) 55%,rgba(12,8,4,.97))}
+.bend.lose{background:linear-gradient(rgba(20,26,40,.97),rgba(9,11,18,.98))}
+.berays{display:none}
+.win .berays{display:block;position:absolute;left:50%;top:42%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;background:repeating-conic-gradient(rgba(255,214,102,.17) 0 9deg,transparent 9deg 20deg);-webkit-mask:radial-gradient(circle,#000,transparent 52%);mask:radial-gradient(circle,#000,transparent 52%);animation:beSpin 60s linear infinite}
+.befx{position:absolute;inset:0;pointer-events:none}
+.befx i{position:absolute;top:0;border-radius:2px}
+.lose .befx i{width:4px;height:4px;border-radius:50%;background:#8b97b3}
+.bebox{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
+.becard img{display:block;width:min(200px,24vh);aspect-ratio:299/418;object-fit:cover;border-radius:10px;margin:0}
+.win .becard{border-radius:10px;box-shadow:0 0 0 3px #ffd666,0 0 60px 14px rgba(255,190,60,.6);animation:beRise .7s .1s cubic-bezier(.23,1,.32,1) both}
+.lose .becard{filter:grayscale(.85) brightness(.55);transform:rotate(-7deg) translateY(6px);animation:beDrop 1.1s .1s cubic-bezier(.23,1,.32,1) both}
+.bend h2{margin:10px 0 0;font-size:clamp(52px,12vh,96px);line-height:1.1;font-weight:900;letter-spacing:.12em;text-indent:.12em}
+.win h2{color:#ffd666;text-shadow:0 3px 0 #8a5a10,0 0 34px rgba(255,200,80,.7);animation:bePop .6s .35s cubic-bezier(.23,1,.32,1) both}
+.lose h2{color:#9aa6c2;text-shadow:0 3px 0 #10141f;animation:beIn 1.2s .4s ease-out both}
+.bewho{font-size:18px;font-weight:800}
+.bewhy{font-size:15px;color:#ffe9b8}
+.lose :is(.bewho,.bewhy){color:#b9c2d8}
+.best{font-size:13px;opacity:.8}
+.bebtn{display:flex;gap:10px;margin-top:12px}
+.bebtn .btn{margin:0;padding:12px 24px}
+.beop{min-height:20px;color:#f5b041;font-weight:700}
+@keyframes beIn{from{opacity:0}}
+@keyframes beSpin{to{transform:rotate(360deg)}}
+@keyframes bePop{from{opacity:0;transform:scale(1.5)}}
+@keyframes beRise{from{opacity:0;transform:translateY(40px) scale(.92)}}
+@keyframes beDrop{from{opacity:0;transform:rotate(0) translateY(-24px)}}
+/* 攻擊視窗：身上的道具和能量 */
+.bgears{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.bgears.none{color:var(--muted);font-size:12px}
+dialog .bgear{display:inline-flex;align-items:center;gap:6px;width:auto;max-width:100%;margin:0;padding:3px 8px 3px 3px;border:1px solid #3a3a48;border-radius:7px;background:#101016;color:#e4e4ea;font-size:12px;font-weight:600;text-align:left}
+dialog .bgear.tool{border-color:#8a6a24;color:#ffd98a}
+dialog .bgear:hover{border-color:#b3a8ff}
+dialog .bgears .bgear img{width:24px;margin:0;border-radius:3px}
+.bgear b{margin-left:3px;color:#f5b041}
+dialog:has(.batk.wide .bgears){width:min(760px,calc(100vw - 24px));max-width:none}
+@media (min-width:768px){ .batk.wide .bhits{max-height:52vh} .batk.wide .bhit{padding-block:6px} }
+@media (max-width:480px){ .bhit{flex-wrap:wrap} .bhit>span{min-width:55%} .bhit>.bhn{flex-basis:100%;flex-direction:row;align-items:center} }

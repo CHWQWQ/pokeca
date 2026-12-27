@@ -27,6 +27,8 @@ const SFX={
   attack:(c,o,t)=>{ hiss(c,o,t,500,3500,.16,.35); hiss(c,o,t+.15,1800,200,.28,.7); tone(c,o,t+.15,200,45,.32,.7,'sine'); },
   coinUp:(c,o,t)=>{ [2100,3170].forEach(f=>tone(c,o,t,f,f*1.06,.5,.12,'sine')); hiss(c,o,t,2500,6000,.06,.12); },  // 彈起硬幣
   coinHit1:(c,o,t)=>clink(c,o,t,.34), coinHit2:(c,o,t)=>clink(c,o,t,.18), coinHit3:(c,o,t)=>clink(c,o,t,.09),      // 落地，一下比一下輕
+  win:(c,o,t)=>{ [[523,0],[659,.13],[784,.26],[1047,.42],[784,.62],[1047,.76]].forEach(([f,d],i)=>{ tone(c,o,t+d,f,f,i===5?.95:.3,.2); tone(c,o,t+d,f/2,f/2,i===5?.95:.3,.1,'sawtooth'); }); [659,784].forEach(f=>tone(c,o,t+.76,f,f,.95,.12)); hiss(c,o,t+.76,3000,9000,.8,.14); },
+  lose:(c,o,t)=>{ [[440,0],[415,.3],[392,.6],[330,.95]].forEach(([f,d],i)=>tone(c,o,t+d,f,i===3?f*.94:f,i===3?.9:.4,.2)); [131,165].forEach(f=>tone(c,o,t+.95,f,f*.97,.9,.16,'sine')); },
   ko:(c,o,t)=>{ [440,349,262,175].forEach((f,i)=>tone(c,o,t+i*.12,f,f*.94,.24,.2)); tone(c,o,t+.48,110,40,.4,.5,'sine'); },
 };
 function sfx(k){
@@ -34,32 +36,45 @@ function sfx(k){
   const c=audio(); if(!c) return; try{ const g=c.createGain(); g.gain.value=.55; g.connect(c.destination); SFX[k](c,g,c.currentTime+.01); setTimeout(()=>g.disconnect(),2000); }catch(e){}
 }
 
-// ---------- 背景音樂：8 小節循環，和弦墊底＋低音＋琶音，第二輪多一段旋律 ----------
+// ---------- 背景音樂：8 小節循環，和弦墊底＋低音＋琶音＋旋律。對戰、獲勝、敗北各一首 ----------
 const midi=n=>440*2**((n-69)/12);
-const SONG={bpm:96,
+const SONGS={battle:{bpm:96,lead0:1,hat:.035, // lead0：第幾輪開始有旋律
   chords:[[57,60,64],[53,57,60],[48,55,64],[55,59,62],[57,60,64],[53,57,60],[50,57,65],[52,56,64]], // Am F C G Am F Dm E
   bass:[45,41,36,43,45,41,38,40],
   arp:[0,1,2,1,0,2,1,2],
   lead:[76,0,0,74,72,0,69,0, 72,0,0,74,72,0,69,0, 67,0,0,72,76,0,74,0, 71,0,74,0,71,0,67,0,
-        76,0,0,77,79,0,76,0, 77,0,0,76,72,0,69,0, 74,0,0,77,76,0,74,0, 71,0,0,68,71,0,0,0]};
-let bgm=null; // {out, timer, step, next}
-function bgmStep(c,out,n,t){
+        76,0,0,77,79,0,76,0, 77,0,0,76,72,0,69,0, 74,0,0,77,76,0,74,0, 71,0,0,68,71,0,0,0]},
+win:{bpm:132,lead0:0,hat:.07,loops:2, // loops：播幾輪就停
+  chords:[[60,64,67],[60,65,69],[59,62,67],[60,64,67],[57,60,64],[57,60,65],[59,62,67],[60,64,67]], // C F G C Am F G C
+  bass:[36,41,43,36,45,41,43,36],
+  arp:[0,1,2,1,2,1,2,1],
+  lead:[67,0,72,76,79,0,76,79, 81,0,79,77,76,0,72,0, 74,0,79,83,86,0,83,79, 84,0,0,79,76,0,72,0,
+        76,0,76,77,79,0,81,0, 77,0,81,84,81,0,77,0, 79,0,83,79,86,0,83,0, 84,0,84,0,84,0,0,0]},
+lose:{bpm:72,lead0:0,hat:0,loops:1,
+  chords:[[57,60,64],[55,59,64],[53,57,60],[55,60,64],[53,57,62],[57,60,64],[56,59,64],[57,60,64]], // Am Em F C Dm Am E Am
+  bass:[45,40,41,36,38,45,40,33],
+  arp:[0,2,1,2,0,2,1,2],
+  lead:[76,0,0,0,72,0,71,0, 71,0,0,0,67,0,0,0, 69,0,0,0,72,0,69,0, 67,0,0,0,0,0,64,0,
+        65,0,0,0,69,0,74,0, 72,0,0,0,69,0,0,0, 71,0,0,0,68,0,64,0, 69,0,0,0,0,0,0,0]}};
+let bgm=null, bgmName='battle'; // bgm：{out, timer, step, next}；bgmName：現在該放哪一首（空的＝播完了）
+function bgmStep(c,out,n,t,SONG){
   const e=60/SONG.bpm/2, bar=(n>>3)%8, k=n%8, ch=SONG.chords[bar], round=(n>>6)%2;
   if(k===0) ch.forEach(m=>{ const o=c.createOscillator(), f=c.createBiquadFilter(), g=c.createGain(), d=e*8; o.type='sawtooth'; o.frequency.value=midi(m); f.type='lowpass'; f.frequency.value=650;
     g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.05,t+.5); g.gain.setValueAtTime(.05,t+d-.35); g.gain.linearRampToValueAtTime(.0001,t+d+.15); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t+d+.2); });
   if(k===0||k===3||k===6) tone(c,out,t,midi(SONG.bass[bar]),midi(SONG.bass[bar]),e*2.2,k?.13:.2,'triangle');
   tone(c,out,t,midi(ch[SONG.arp[k]]+12),midi(ch[SONG.arp[k]]+12),.3,.05,'triangle');
-  if(k%2) hiss(c,out,t,7000,6000,.04,.035);
-  const l=round&&SONG.lead[bar*8+k]; if(l) tone(c,out,t,midi(l),midi(l),.7,.09,'sine');
+  if(k%2&&SONG.hat) hiss(c,out,t,7000,6000,.04,SONG.hat);
+  const l=round>=SONG.lead0&&SONG.lead[bar*8+k]; if(l) tone(c,out,t,midi(l),midi(l),.7,.09,'sine');
 }
-function bgmStart(){
-  if(bgm||!bgmOn||document.hidden||!document.body.classList.contains('battling')) return;
+function bgmStart(name){
+  if(name&&name!==bgmName){ bgmStop(); bgmName=name; }
+  if(bgm||!bgmName||!bgmOn||document.hidden||!document.body.classList.contains('battling')) return;
   const c=audio(); if(!c) return;
   const out=c.createGain(); out.gain.setValueAtTime(.0001,c.currentTime); out.gain.linearRampToValueAtTime(Math.max(.0001,bgmVol),c.currentTime+1.2); out.connect(c.destination);
-  const me=bgm={out,step:0,next:c.currentTime+.1};
+  const SONG=SONGS[bgmName], me=bgm={out,step:0,next:c.currentTime+.1};
   const run=()=>{ if(c.state!=='running'){ me.next=c.currentTime+.1; return; } // 瀏覽器還沒允許出聲就先等
     if(me.next<c.currentTime) me.next=c.currentTime+.05;
-    while(me.next<c.currentTime+.4){ bgmStep(c,out,me.step++,me.next); me.next+=60/SONG.bpm/2; } };
+    while(me.next<c.currentTime+.4){ if(SONG.loops&&me.step>=64*SONG.loops){ clearInterval(me.timer); bgm=null; bgmName=''; setTimeout(()=>out.disconnect(),5000); return; } bgmStep(c,out,me.step++,me.next,SONG); me.next+=60/SONG.bpm/2; } };
   run(); me.timer=setInterval(run,120);
 }
 function bgmStop(){
