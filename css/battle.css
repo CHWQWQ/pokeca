@@ -331,7 +331,7 @@ dialog .bhw button{width:auto;margin:0;padding:4px 9px;border:1px solid var(--li
 dialog .bhw button.hint{border-color:#f5b041;color:#f5b041}
 
 /* 使用特性：畫面中間的提示 */
-.babn{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:20px;padding:18px 28px 18px 18px;border:3px solid #f5b041;border-radius:18px;background:#17130c;color:#fff;box-shadow:0 0 60px rgba(245,176,65,.35),0 24px 60px rgba(0,0,0,.7);pointer-events:none;overflow:hidden;animation:babIn .2s cubic-bezier(.23,1,.32,1),babOut .2s cubic-bezier(.23,1,.32,1) 1.3s forwards}
+.babn{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:20px;padding:18px 28px 18px 18px;border:3px solid #f5b041;border-radius:18px;background:#17130c;color:#fff;box-shadow:0 0 60px rgba(245,176,65,.35),0 24px 60px rgba(0,0,0,.7);pointer-events:none;overflow:hidden;animation:babIn .12s cubic-bezier(.23,1,.32,1),babOut .1s cubic-bezier(.23,1,.32,1) .4s forwards}
 .babn img{width:110px;aspect-ratio:299/418;object-fit:cover;border-radius:8px}
 .babn div{display:flex;flex-direction:column;gap:6px}
 .babn small{font-size:15px;font-weight:700;color:#f5b041}
@@ -354,7 +354,7 @@ dialog .bctx button:is(:hover,:focus-visible){background:#1f1d3d;color:#b3a8ff;o
 .bdfx b{padding:1px 8px;border-radius:99px;background:rgba(10,10,16,.94);color:#f5b041;font-size:12px;font-weight:800;line-height:1.6;white-space:nowrap}
 .bdfx.dk-look svg{animation:dfxPulse 1.3s ease-in-out infinite}
 .bdfx.dk-shuffle svg{animation:dfxShake .35s ease-in-out 4}
-.bdfx:is(.dk-draw,.dk-take,.dk-drop,.dk-bottom) svg{animation:dfxBob .5s ease-in-out 3}
+.bdfx:is(.dk-draw,.dk-take,.dk-drop,.dk-bottom,.dk-back,.dk-field,.dk-show,.dk-lost) svg{animation:dfxBob .5s ease-in-out 3}
 .bdfx.dk-top svg{animation:dfxBob .5s ease-in-out 3 reverse}
 @keyframes dfxPulse{50%{scale:1.14;box-shadow:0 0 0 9px rgba(245,176,65,.25),0 4px 14px rgba(0,0,0,.6)}}
 @keyframes dfxShake{25%{translate:-5px 0;rotate:-14deg}75%{translate:5px 0;rotate:14deg}}

@@ -152,7 +152,7 @@ function allowed(t){
     case 'ready': return p==='setup'&&!B.oppReady;
     case 'turn': case 'attack': return play&&B.turn==='op'; // 只有輪到對手時，他才能攻擊或結束回合
     case 'atkdone': return play&&!!B.atkOut&&!B.atkOut.done;
-    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': case 'ability': case 'deck': return play;
+    case 'stadium': case 'dmg': case 'st': case 'strip': case 'ko': case 'over': case 'ability': case 'deck': case 'disc': return play;
     case 'rematch': return p==='over'&&!B.rem.op;
     case 'side': case 'log': case 'chat': case 'coin': case 'reveal': case 'sfx': return p!=='lobby';
   }
@@ -179,7 +179,7 @@ function onData(m){
       B.atk={name:String(m.name||'招式').slice(0,40),dmg:num(m.dmg,9999),hits:[...new Map((Array.isArray(m.hits)?m.hits:[]).slice(0,BENCH_MAX+1).map(h=>[num(h?.sid,1e8),{sid:num(h?.sid,1e8),n:num(h?.n,9999)}])).values()].filter(h=>h.n),effect:String(m.effect||'').slice(0,400),types:(Array.isArray(m.types)?m.types:[]).slice(0,4).map(t=>String(t).slice(0,4))};
       sfx('attack'); renderMid(); openAtk(); break;
     case 'sfx': sfx(String(m.k)); break;
-    case 'deck': onDeckFx(m); break;
+    case 'deck': case 'disc': onPileFx(m.t,m); break;
     case 'ability': showAbility(num(m.id,1e8),String(m.name||'').slice(0,30),B.oppName); break;
     case 'dmg': { const s=findSt(num(m.sid,1e8)), n=Math.max(-500,Math.min(500,Math.trunc(+m.n)||0)); if(B.phase!=='play'||!s||!n) break;
       const was=s.dmg; s.dmg=Math.max(0,s.dmg+n); if(s.dmg===was) break;
@@ -390,6 +390,7 @@ function fromHand(i){ return B.S.hand.splice(i,1)[0]; }
 const snd=k=>{ sfx(k); send({t:'sfx',k}); };
 // 自己動牌庫時告訴對手做了什麼（只說動作和張數，不說是哪張卡），對手會在你的牌庫上方看到圖案
 const deckFx=(k,n=1,a=1)=>{ if(B.phase==='play') send({t:'deck',k,n,a}); };
+const discFx=(k,n=1)=>{ if(B.phase==='play') send({t:'disc',k,n}); }; // 棄牌區也一樣
 const DFX={
   search:['<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',()=>'搜尋中'],
   ltop:['<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',(n,a)=>a>1?`看上方${a}～${n}`:`看上方${n}張`],
@@ -401,23 +402,32 @@ const DFX={
   bottom:['<path d="M5 20h14M12 3v12M7 10.5l5 5 5-5"/>',n=>`放下方${n}張`],
   drop:['<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',n=>`丟${n}張`],
 };
-const LOOKS=['search','ltop','lbot'];
+// 棄牌區的動作：look 看、take 拿到手牌、back 放回牌庫、field 放到場上、show 放到公開區、lost 放逐
+const DISCFX={
+  look:[DFX.ltop[0],()=>'看棄牌區'], take:DFX.take,
+  back:['<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/>',n=>`回牌庫${n}張`],
+  field:['<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><rect x="3" y="17" width="18" height="4" rx="1.5"/>',n=>`放場上${n}張`],
+  show:[DFX.take[0],n=>`公開${n}張`], lost:[DFX.drop[0],n=>`放逐${n}張`],
+};
+const LOOKS=['search','ltop','lbot','look'];
 // 對手牌庫上的圖案：看牌庫時一直亮著（look），其他動作顯示 2 秒（fx）；連續同一種動作會把張數加起來
-let oLook=null, oFx=null, oFxT=0, oTag=null;
-function onDeckFx(m){
-  const k=String(m.k), n=num(m.n,60)||1, a=num(m.a,60)||1;
-  if(k==='off') oLook=null; else if(!Object.hasOwn(DFX,k)) return;
-  else if(LOOKS.includes(k)){ oLook={k,n,a}; oFx=null; }
-  else { oFx={k,n:oFx&&oFx.k===k&&k!=='shuffle'&&performance.now()-oFx.t<400?Math.min(60,oFx.n+n):n,a:1,t:performance.now()}; clearTimeout(oFxT); oFxT=setTimeout(()=>{ oFx=null; paintDeckFx(); },2000); if(k==='shuffle') playSound('flip'); }
+const OFX={deck:{map:DFX,at:'#oppSide .bpile'},disc:{map:DISCFX,at:'#oppSide [data-a=odiscard]'}}; // 每一疊各記各的：{look, fx, timer, tag}
+function onPileFx(p,m){
+  const o=OFX[p], k=String(m.k), n=num(m.n,60)||1, a=num(m.a,60)||1;
+  if(k==='off') o.look=null; else if(!Object.hasOwn(o.map,k)) return;
+  else if(LOOKS.includes(k)){ o.look={k,n,a}; o.fx=null; }
+  else { const f=o.fx; o.fx={k,n:f&&f.k===k&&k!=='shuffle'&&performance.now()-f.t<400?Math.min(60,f.n+n):n,a:1,t:performance.now()}; clearTimeout(o.timer); o.timer=setTimeout(()=>{ o.fx=null; paintDeckFx(); },2000); if(k==='shuffle') playSound('flip'); }
   paintDeckFx();
 }
-function clearDeckFx(){ oLook=oFx=null; clearTimeout(oFxT); paintDeckFx(); }
+function clearDeckFx(){ Object.values(OFX).forEach(o=>{ o.look=o.fx=null; clearTimeout(o.timer); }); paintDeckFx(); }
 function paintDeckFx(){
-  const x=oFx||oLook, pile=document.querySelector('#oppSide .bpile'); oTag?.remove(); if(!x||!pile) return;
-  const t=DFX[x.k][1](x.n,x.a), key=x.k+t+(x.t||''); // 同一個動作重畫桌面時沿用同一個元件，文字才不會閃
-  if(!oTag||oTag.dataset.key!==key){ oTag=document.createElement('span'); oTag.dataset.key=key; oTag.className=`bdfx dk-${x.k}${x===oLook?' dk-look':''}`; oTag.setAttribute('role','status'); oTag.title=`${B.oppName}：${t}`;
-    oTag.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${DFX[x.k][0]}</svg><b>${t}</b>`; }
-  pile.append(oTag);
+  for(const o of Object.values(OFX)){
+    const x=o.fx||o.look, pile=document.querySelector(o.at); o.tag?.remove(); if(!x||!pile) continue;
+    const [svg,txt]=o.map[x.k], t=txt(x.n,x.a), key=x.k+t+(x.t||''); // 同一個動作重畫桌面時沿用同一個元件，文字才不會閃
+    if(o.tag?.dataset.key!==key){ const g=o.tag=document.createElement('span'); g.dataset.key=key; g.className=`bdfx dk-${x.k}${x===o.look?' dk-look':''}`; g.setAttribute('role','status'); g.title=`${B.oppName}：${t}`;
+      g.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg><b>${t}</b>`; }
+    pile.append(o.tag);
+  }
 }
 // 給對手看牌會在對方畫面跳出視窗，所以每次要隔 3 秒，免得一直跳
 const SHOW_GAP=3000; let shownAt=-1e9;
@@ -737,13 +747,13 @@ function showCoin(r,who){
     ts.push(setTimeout(()=>{ tossing=null; coinBusy(false); const n=coinQ.shift(); if(n) showCoin(...n); },500),setTimeout(()=>el.classList.add('bye'),1100),setTimeout(()=>el.remove(),1350));
   });
 }
-// 使用特性：雙方畫面中間都跳出是哪一隻、用了什麼，1.5 秒後消失；放在最上層，開著視窗也看得到，不擋操作
+// 使用特性：雙方畫面中間都跳出是哪一隻、用了什麼，0.5 秒後消失；放在最上層，開著視窗也看得到，不擋操作
 let abEl=null, abT=0;
 function showAbility(id,name,who){
   clearTimeout(abT); abEl?.remove();
   const el=abEl=document.createElement('div'); el.className='babn'; el.setAttribute('role','status'); el.popover='manual';
   el.innerHTML=`${img(id).replace(' loading="lazy"','')}<div><small>${esc(who)} 使用特性</small><b>${esc(name)}</b><span>${esc(cn(id))}</span></div>`;
-  document.body.append(el); el.showPopover(); playSound('ok'); abT=setTimeout(()=>el.remove(),1500);
+  document.body.append(el); el.showPopover(); playSound('ok'); abT=setTimeout(()=>el.remove(),500);
 }
 // 視窗關掉後做一次。瀏覽器的 close 通知可能晚到，那時若已經開了新視窗就繼續等，不要影響新視窗
 function onDlgClose(fn){ const h=()=>{ if(dlg.open) return; dlg.removeEventListener('close',h); fn(); }; dlg.addEventListener('close',h); }
@@ -853,10 +863,12 @@ function askRange(){
 }
 function openPile(name,arr,mine){
   if(!mine) return picker(`${B.oppName} 的${name}`,()=>listOf(arr),[]);
+  const fx=arr===B.S.discard?discFx:()=>{}; fx('look');
   picker(`你的${name}`,()=>listOf(arr),[
-    {label:'加入手牌',fn:k=>{ const id=arr.splice(k,1)[0]; B.S.hand.push(id); act(`把${name}的 ${cn(id)} 加入手牌`); }},
-    {label:'放回牌庫',fn:k=>{ const id=arr.splice(k,1)[0]; B.S.deck.push(id); shuffle(B.S.deck); act(`把${name}的 ${cn(id)} 洗回牌庫`); }},
+    {label:'加入手牌',fn:k=>{ const id=arr.splice(k,1)[0]; B.S.hand.push(id); fx('take'); act(`把${name}的 ${cn(id)} 加入手牌`); }},
+    {label:'放回牌庫',fn:k=>{ const id=arr.splice(k,1)[0]; B.S.deck.push(id); fx('back'); shuffle(B.S.deck); act(`把${name}的 ${cn(id)} 洗回牌庫`); }},
   ],'',B.phase==='play'?{arr,from:arr===B.S.lost?'lost':'discard'}:null);
+  onDlgClose(()=>fx('off'));
 }
 
 // ---------- 動作選單 ----------
@@ -1186,6 +1198,7 @@ function plan(src,t,k){
 function putCard(src,to,s){
   if(src.entry&&['hand','discard','deck','prize','lost'].includes(to)&&held3([src.entry])) return;
   const id=src.take(), f=FROM[src.from];
+  if(src.from==='discard') discFx({hand:'take',prize:'take',deck:'back',show:'show',lost:'lost'}[to]||'field');
   if(src.from==='deck'&&to!=='hand') deckFx(to==='discard'?'drop':'take'); // 拿到手牌的由 took() 通知
   const secretFrom=src.from==='hand'||src.from==='deck'||src.from==='prize'; // 這些地方來的卡，對手本來看不到
   const nm=secretFrom?'1 張卡':cn(id);
