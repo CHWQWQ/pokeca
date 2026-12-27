@@ -266,6 +266,7 @@ const firstTag=mine=>B.first?`<span class="bfirst${(B.first==='me')===mine?' on'
 function startGame(first){
   Object.assign(B,{phase:'setup',first,turn:null,turnNo:0,ready:false,oppReady:false,mull:0,oppMull:0,opp:null,stadium:null,coin:null,atk:null,atkOut:null,prizeDue:false,koN:1,rem:{me:false,op:false}});
   B.S=blank(); B.S.deck=shuffle([...B.deck.list]);
+  B.pre=[...new Set(B.deck.list)].map(id=>{ const i=new Image(); i.src=card(id).img; return i; }); // 先載好整副牌的圖，中途斷網也看得到
   $('lobby').hidden=true; $('table').hidden=false; $('bLog').innerHTML='';
   $('bRoomTag').textContent=`房間 ${B.room}`;
   $('pageSub').textContent=`${B.name} vs ${B.oppName}`;
@@ -409,6 +410,10 @@ function sync(){ if(syncQ) return; syncQ=true; queueMicrotask(()=>{ syncQ=false;
 function commit(){ render(); sync(); }
 
 // ---------- 畫面 ----------
+// 卡圖沒抓到（網路或伺服器暫時斷掉）就隔 1、2、4、8、16 秒再試
+document.addEventListener('error',e=>{ const im=e.target; if(im.tagName!=='IMG'||!/\/images\/cards\//.test(im.src)) return;
+  const n=+im.dataset.retry||0; if(n>=5) return; im.dataset.retry=n+1;
+  setTimeout(()=>{ if(im.isConnected) im.src=im.src.split('?')[0]+'?r='+(n+1); },1000*2**n); },true);
 const img=(id,cls='')=>{ const c=card(id); return `<img class="${cls}" src="${c.img}" alt="${esc(cn(id))}" loading="lazy" draggable="false">`; };
 const back=(cls='')=>`<span class="bback ${cls}"></span>`;
 // 身上附加的卡：基本火能量×2、海綿手套
