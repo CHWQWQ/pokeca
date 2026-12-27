@@ -337,7 +337,7 @@ function bothReady(){
 function startMyTurn(){
   if(B.phase!=='play') return;
   addLog(`第 ${roundNo()} 回合：輪到 ${B.name}`,'sys');
-  B.S.show=B.S.show.filter(e=>!e.held); // 上一回合「拿了什麼」的紀錄到自己下個回合就收掉（實體放在公開區的卡留著）
+  endShow();
   if(!B.S.deck.length){ act('回合開始時牌庫沒有牌可以抽'); gameOver('op','牌庫沒有牌'); send({t:'over',winner:'op',why:`${B.name} 回合開始時牌庫沒有牌`}); return; }
   B.S.did={en:0,sup:0,sp:0}; stacks().forEach(s=>s.ab=false); // 特性的使用標記每回合重來
   drawN(1); toast('輪到你了'); playSound('ok'); commit();
@@ -345,7 +345,7 @@ function startMyTurn(){
 function endTurn(){
   if(B.phase!=='play'||B.turn!=='me') return;
   const d=B.S.did; act(`結束回合（${d.en?'有':'沒有'}手填能量${d.sp?`、特填 ${d.sp} 張`:''}、${d.sup?'有':'沒有'}用支援者）`);
-  B.S.did={en:0,sup:0,sp:0}; B.atkOut=null; B.prizeDue=false; B.turn='op'; B.turnNo++; addLog(`第 ${roundNo()} 回合：輪到 ${B.oppName}`,'sys'); send({t:'turn',no:B.turnNo}); commit();
+  B.S.did={en:0,sup:0,sp:0}; endShow(); B.atkOut=null; B.prizeDue=false; B.turn='op'; B.turnNo++; addLog(`第 ${roundNo()} 回合：輪到 ${B.oppName}`,'sys'); send({t:'turn',no:B.turnNo}); commit();
 }
 function gameOver(winner,why){
   if(B.phase==='over') return;
@@ -437,12 +437,19 @@ function showWait(){ const ms=SHOW_GAP-(performance.now()-shownAt); if(ms<=0) re
 const WHY={use:'使用',drop:'丟棄',ko:'昏厥'};
 function toDisc(ids,why,from=''){ if(B.phase!=='play'){ B.S.discard.push(...ids); return; } const at=performance.now(); B.S.show.push(...ids.map(id=>({id,open:true,held:false,out:why,from,at}))); clearTimeout(outT); outT=setTimeout(settleOut,30); }
 let outT=0;
+// 回合結束：「取得」那一格清掉（剛放的一樣先亮滿 3 秒）
+function endShow(){ B.S.show.forEach(e=>{ if(!e.out) e.end=true; }); clearTimeout(outT); outT=setTimeout(settleOut,30); }
 function settleOut(now=false){ // now：不等了，全部馬上進棄牌區
   clearTimeout(outT); if(!B.S) return;
   if(now!==true&&(D||MQ)){ outT=setTimeout(settleOut,250); return; } // 正在拖卡或拉框：放開後再收
-  const t=performance.now(), go=B.S.show.filter(e=>e.out&&(now===true||t-e.at>=HOLD));
-  if(go.length){ B.S.show=B.S.show.filter(e=>!go.includes(e)); B.S.discard.push(...go.map(e=>e.id)); commit(); }
-  const w=B.S.show.find(e=>e.out); if(w) outT=setTimeout(settleOut,Math.max(30,HOLD-(t-w.at)+10));
+  const t=performance.now(), go=B.S.show.filter(e=>e.out&&now===true||(e.out||e.end)&&t-e.at>=HOLD);
+  if(go.length){
+    B.S.show=B.S.show.filter(e=>!go.includes(e)); B.S.discard.push(...go.filter(e=>e.out).map(e=>e.id));
+    const back=go.filter(e=>!e.out&&!e.held); B.S.hand.push(...back.map(e=>e.id)); // 實際放在「取得」的卡收回手牌，跟按「清空」一樣
+    if(back.length) act(`回合結束，把公開區的 ${back.length} 張卡收回手牌`);
+    commit();
+  }
+  const w=B.S.show.filter(e=>e.out||e.end).map(e=>e.at); if(w.length) outT=setTimeout(settleOut,Math.max(30,HOLD-(t-Math.min(...w))+10));
 }
 const HOLD=3000, holdLeft=list=>Math.max(0,...list.map(e=>HOLD-(performance.now()-(e?.at??-1e9))));
 function held3(list){ const ms=holdLeft(list); if(ms<=0) return false; toast(`公開區剛放的卡要留 3 秒，再等 ${Math.ceil(ms/1000)} 秒`); return true; }
@@ -619,7 +626,7 @@ function doMany(to){ const idx=[...SEL.on], go=()=>{ SEL=null; run(A.many,to,idx
   if(to==='reveal') return showWait()?undefined:go(); // 還要等的時候，選好的牌先留著
   return ask(`確定要把選的 ${idx.length} 張手牌${MANY[to][1]}嗎？`,`${idx.map(i=>cn(B.S.hand[i])).join('、')}。${to==='top'||to==='bottom'?'會照你點的順序放，第 1 張在最上面。':to==='lost'?'放到放逐區的卡，這場對戰通常就不能再使用了。':'按下確定後不能復原。'}`,go); }
 function paintSel(){ // 只改標記，不重畫手牌，拖著選的時候才不會斷掉
-  document.querySelectorAll('#meHand .bhc').forEach(b=>{ const k=SEL.on.indexOf(+b.dataset.i); b.classList.toggle('sel',k>=0); b.setAttribute('aria-pressed',k>=0); b.dataset.no=k>=0?k+1:''; });
+  document.querySelectorAll('#meHand .bhc').forEach(b=>{ const k=SEL.on.indexOf(+b.dataset.i); b.classList.toggle('sel',k>=0); b.setAttribute('aria-pressed',k>=0); b.dataset.no=k>=0?k+1:''; if(k>=0) b.dataset.drag='hand'; else delete b.dataset.drag; }); // 選起來的才能拖，沒選的留給拉框
   const t=document.querySelector('#meHand .bhtools'), x=t.scrollLeft; t.innerHTML=selTools(); t.scrollLeft=x;
 }
 function selToggle(i,shift){
@@ -633,7 +640,7 @@ document.addEventListener('pointerdown',e=>{
   if(e.button!==0||e.pointerType==='touch'||MQ) return; const t=e.target;
   if(dlg.open){ if(!PICK||!dlg.contains(t)||t===dlg||t.closest('button,input,select,.bmenu')||t.closest('.bpi')&&t.closest('[data-drag]')) return;
     MQ={box:dlg.querySelector('.bpick'),cards:'.bpc',key:c=>+c.dataset.s,base:PICK.get(),set:PICK.set}; }
-  else { if(B.phase!=='play'||!B.S?.hand.length||!t.closest('.btmain')) return; const inSel=SEL&&t.closest('#meHand .bhc');
+  else { if(B.phase!=='play'||!B.S?.hand.length||!t.closest('.btmain')) return; const inSel=SEL&&t.closest('#meHand .bhc:not([data-drag])');
     if(!inSel&&t.closest('button,a,input,select,[data-drag]')) return;
     MQ={hand:true,cards:'#meHand .bhc',key:c=>+c.dataset.i,base:SEL?[...SEL.on]:[],set:on=>{ if(!SEL){ if(!on.length) return; SEL={on:[],last:null,snap:[...B.S.hand]}; renderHand(); } SEL.on=on; paintSel(); }}; }
   Object.assign(MQ,{x:e.clientX,y:e.clientY,pid:e.pointerId,el:t,div:null});
@@ -1158,8 +1165,16 @@ let swallow=0; // 拖完放開時不要再觸發點擊：{t, el}
 const NO_ST={poison:false,burn:false,cond:''};
 const fossil=id=>card(id).cat===1&&card(id).name.includes('化石');
 const canStack=id=>isMon(id)||fossil(id);
-function dragSource(el){
+// 拖的是選好的其中一張：全部一起拖。前面拿走幾張，後面的位置就往前幾格
+function manySource(ks,one){
+  const gone=[]; return {many:ks.map((k,n)=>{ const src=()=>one(k-gone.filter(x=>x<k).length), s=src(); return s&&{...s,mute:n>0,take:()=>{ const id=src().take(); gone.push(k); return id; }}; }).filter(Boolean)};
+}
+function dragSource(el,solo=false){
   const d=el.dataset;
+  if(!solo){
+    const ks=d.drag==='hand'?SEL&&SEL.on:d.drag==='pick'?PICK&&PICK.get():null, k=+(d.drag==='hand'?d.i:d.k);
+    if(ks&&ks.length>1&&ks.includes(k)){ const m=manySource(ks,x=>dragSource({dataset:{drag:d.drag,i:x,k:x}},true)); m.from=m.many[0]?.from; m.hand=d.drag==='hand'; return m; }
+  }
   switch(d.drag){
     case 'hand': { const i=+d.i; return B.S.hand[i]==null?null:{id:B.S.hand[i],from:'hand',take:()=>B.S.hand.splice(i,1)[0]}; }
     case 'deck': return B.S.deck.length?{id:B.S.deck[0],from:'deck',blind:true,take:()=>B.S.deck.shift()}:null; // 牌庫最上面那張（自己也還沒看過）
@@ -1191,6 +1206,19 @@ function plan(src,t,k){
     if(t==='lost') return ()=>askLost(`${cn(topOf(s))} 和身上的卡`,()=>{ if(!findSt(s.sid)) return; B.S.lost.push(...s.pk,...s.att); removeSt(s.sid); act(`把 ${cn(topOf(s))} 和身上的卡全部放到放逐區`); });
     return null;
   }
+  if(src.many){
+    const l=src.many, n=l.length, go=(to,s,q=l)=>()=>q.forEach(x=>putCard(x,to==='on'?onto(x.id):to,s));
+    if(setup||src.from===t) return null;
+    if(t==='active'||t==='bench'){
+      const s=t==='active'?B.S.active:(k>=0?B.S.bench[k]:null), ops=l.map(x=>onto(x.id));
+      if(s) return ops.every(Boolean)&&ops.filter(o=>o==='evolve').length<2?go('on',s):null; // 能量、道具一起附加；最多帶一張進化
+      return t==='bench'&&l.every(x=>canStack(x.id))&&B.S.bench.length+n<=BENCH_MAX?go('bench'):null;
+    }
+    if(src.hand&&['discard','lost','deck'].includes(t)) return ()=>doMany(t==='deck'?'top':t); // 跟按鈕一樣先問一次
+    if(t==='lost') return ()=>askLost(`選好的 ${n} 張卡`,go('lost'));
+    if(t==='deck') return ()=>[...l].reverse().forEach(x=>putCard(x,'deck')); // 第 1 張在最上面
+    return ['hand','discard','show'].includes(t)?go(t):null;
+  }
   const id=src.id, from=src.from;
   if(setup){ // 開局只能把手牌的基礎寶可夢蓋著放上場
     if(from!=='hand'||!isBasic(id)) return null;
@@ -1217,7 +1245,7 @@ function putCard(src,to,s){
   const secretFrom=src.from==='hand'||src.from==='deck'||src.from==='prize'; // 這些地方來的卡，對手本來看不到
   const nm=secretFrom?'1 張卡':cn(id);
   const hid=B.phase==='setup';
-  const fx={active:'play',bench:'play',attach:'attach',evolve:'evolve',stadium:'stadium'}[to]; if(fx) snd(fx);
+  const fx={active:'play',bench:'play',attach:'attach',evolve:'evolve',stadium:'stadium'}[to]; if(fx&&!src.mute) snd(fx);
   // 牌庫最上面 / 獎賞卡是蓋著拖的：翻開才發現不是寶可夢，就改放到公開區給雙方看，不硬放上場
   if((to==='active'||to==='bench')&&src.blind&&!canStack(id)){ to='show'; toast(`${cn(id)} 不是寶可夢，先放到公開區`); }
   switch(to){
@@ -1258,25 +1286,28 @@ function startDrag(e){
   closeMenu(); D.on=true;
   const w=Math.max(60,Math.min(110,D.el.getBoundingClientRect().width));
   const g=D.ghost=document.createElement('div'); g.className='bghost'; g.style.width=w+'px';
-  g.innerHTML=src.stack?img(topOf(src.stack)):src.blind?back():img(src.id);
-  document.body.append(g); document.body.classList.add('bdragging');
-  D.el.classList.add('bsrc');
+  if(src.many){ g.classList.add('gmany'); g.innerHTML=src.many.slice(0,3).reverse().map(x=>img(x.id)).join('')+`<b>${src.many.length}</b>`; }
+  else g.innerHTML=src.stack?img(topOf(src.stack)):src.blind?back():img(src.id);
+  g.popover='manual'; document.body.append(g); g.showPopover(); document.body.classList.add('bdragging');
+  D.els=src.many?[...document.querySelectorAll(src.hand?'#meHand .bhc.sel':'.bpc.sel')]:[D.el]; D.els.forEach(x=>x.classList.add('bsrc'));
   if(D.el.closest('dialog')) dlg.classList.add('bdrag'); // 從視窗拖出來：視窗先變透明，才看得到桌面
   try{ D.el.setPointerCapture(e.pointerId); }catch(_){}
   markZones(); moveDrag(e);
 }
 function moveDrag(e){
-  D.ghost.style.left=e.clientX+'px'; D.ghost.style.top=e.clientY+'px';
+  D.x=e.clientX; D.y=e.clientY; D.ghost.style.left=e.clientX+'px'; D.ghost.style.top=e.clientY+'px';
   const z=zoneAt(e.clientX,e.clientY), hot=z?{drop:z.dataset.drop,k:zk(z)}:null;
   if(JSON.stringify(hot)!==JSON.stringify(D.hot)){ D.hot=hot; markZones(); }
 }
 function endDrag(drop){
   const d=D; D=null; if(!d||!d.on) return;
   swallow={t:Date.now(),el:d.el};
-  d.ghost.remove(); document.body.classList.remove('bdragging'); d.el.classList.remove('bsrc'); dlg.classList.remove('bdrag');
+  d.ghost.remove(); document.body.classList.remove('bdragging'); d.els.forEach(x=>x.classList.remove('bsrc')); dlg.classList.remove('bdrag');
   zones().forEach(z=>z.classList.remove('dz-ok','dz-hot'));
   if(!drop) return;
-  if(!d.hot){ return; } // 放在不能放的地方：卡回到原位
+  if(!d.hot){ // 放在不能放的地方：卡回到原位
+    if(d.src.many&&zones().some(z=>{ const r=z.getBoundingClientRect(); return z.dataset.drop!==d.src.from&&d.x>r.left&&d.x<r.right&&d.y>r.top&&d.y<r.bottom; })) toast('選的卡裡有不能一起放在這裡的');
+    return; }
   const fn=plan(d.src,d.hot.drop,d.hot.k); if(!fn) return;
   fn(); if(performance.now()-sfxAt>80) playSound('add'); commit();
   if(PK&&dlg.open) PK.redraw();

@@ -379,3 +379,14 @@ dialog .bctx button:is(:hover,:focus-visible){background:#1f1d3d;color:#b3a8ff;o
 .bout .bshh,.bout .bsc em{color:#fca5a5}
 .bout .bshe{color:rgba(252,165,165,.6)}
 @media (max-width:767px){ .bshows{flex-direction:column} }
+/* 一起拖好幾張：疊起來，右上角寫張數 */
+.gmany>img{transition:none}
+.gmany>img:not(:nth-last-child(2)){position:absolute;inset:0}
+.gmany>img:nth-last-child(2){position:relative}
+.gmany>img:nth-last-child(3){transform:translate(9px,5px) rotate(5deg)}
+.gmany>img:nth-last-child(4){transform:translate(18px,10px) rotate(10deg)}
+.gmany>b{position:absolute;right:-12px;top:-12px;min-width:28px;height:28px;padding:0 6px;border-radius:99px;background:#f5b041;color:#1c1405;font-size:16px;font-weight:900;line-height:28px;text-align:center}
+/* 拖著的卡放在最上層，從視窗拖出來時不會被視窗蓋住；桌面也馬上變清楚 */
+.bghost{inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;color:inherit}
+dialog.bdrag,dialog.bdrag::backdrop{transition:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+dialog.bdrag::backdrop{background:rgba(0,0,0,.12)}
