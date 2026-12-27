@@ -162,8 +162,8 @@ button.bdid:disabled{cursor:default}
   body.battling .opp .bprize{grid-area:2/3/4/4}
   body.battling .opp .bpile{grid-area:3/1}
   body.battling .opp .bpile+.bpile{grid-area:2/1}
-  body.battling .me .bshow{grid-area:1/2}
-  body.battling .opp .bshow{grid-area:3/2}
+  body.battling .me .bshows{grid-area:1/2}
+  body.battling .opp .bshows{grid-area:3/2}
 
   body.battling .bactive{justify-self:center;width:calc(var(--bc)*1.8);align-items:flex-start}
   body.battling .bbench{gap:calc(var(--bc)*.42);height:var(--row);min-height:0}
@@ -172,7 +172,9 @@ button.bdid:disabled{cursor:default}
   body.battling .bprize .bback.sm{width:calc(var(--bc)*.6)}
   body.battling .bpile:not(.lostp) small{position:absolute;left:50%;top:calc(var(--bc)*1.4 - 24px);translate:-50% 0;padding:1px 8px;border-radius:99px;background:rgba(10,10,16,.88);color:#e4e4ea}
   /* 公開區在戰鬥場右邊 */
-  body.battling .bshow{--cw:calc(var(--bc)*.68);justify-self:start;margin-left:calc(50% + var(--bc)*1.05);height:calc(var(--bc)*1.45);padding:3px;gap:3px}
+  body.battling .bshows{justify-self:start;margin-left:calc(50% + var(--bc)*1.05)}
+  body.battling .bshow{--cw:calc(var(--bc)*.68);height:calc(var(--bc)*1.45);padding:3px;gap:3px}
+  body.battling .bshow.bout{width:calc(var(--bc)*1.35)}
   body.battling .bshow:has(.bshb) .bshh{display:none}
   body.battling .bshb{flex-wrap:nowrap}
   body.battling .bshb button{padding:1px 5px;white-space:nowrap}
@@ -371,3 +373,9 @@ dialog .bctx button:is(:hover,:focus-visible){background:#1f1d3d;color:#b3a8ff;o
 .btn.ctossing~.bcoin{opacity:.25}
 /* 公開區剛放的卡：3 秒內按鈕變淡並倒數 */
 .bshb .bhold{opacity:.5;cursor:default}
+/* 公開區的兩格 */
+.bshows{display:flex;gap:5px;align-self:stretch;flex:none}
+.bshow.bout{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.05)}
+.bout .bshh,.bout .bsc em{color:#fca5a5}
+.bout .bshe{color:rgba(252,165,165,.6)}
+@media (max-width:767px){ .bshows{flex-direction:column} }
