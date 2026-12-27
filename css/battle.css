@@ -284,3 +284,36 @@ dialog .bsg.pk img{width:76px;aspect-ratio:299/418;object-fit:cover;border-radiu
 dialog .bsmv{grid-column:1/-1;width:100%;max-width:170px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:12px;cursor:pointer}
 dialog .bsmv option{background:#24242d;color:#e4e4ea}
 .bsb{flex-wrap:wrap}
+
+/* 選幾張手牌、視窗裡選好幾張：選到的有框和順序編號 */
+.bseln{align-self:center;color:#f5b041;font-size:13px;white-space:nowrap}
+.bhcards.picking{user-select:none}
+.bhc{position:relative}
+.bhc.sel,.bhc.sel:hover{translate:0 -6px;outline:3px solid #f5b041;outline-offset:-3px}
+.bhc.sel::after,.bpc.sel::before{content:attr(data-no);z-index:1;position:absolute;left:5px;top:5px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:#f5b041;color:#1c1405;font-size:13px;font-weight:900;line-height:22px;text-align:center}
+.bhc.sel img{filter:brightness(.75)}
+.bpc{position:relative}
+.bpi{position:relative;display:block;width:100%;border-radius:6px;cursor:pointer}
+.bpi:focus-visible{outline:2px solid #b3a8ff;outline-offset:2px}
+.bpc.sel .bpi{outline:3px solid #f5b041}
+.bpsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 2px;padding:8px 10px;border-radius:10px;background:#1d1d24}
+.bpsel b{margin-right:4px;font-size:13px;color:#f5b041;white-space:nowrap}
+dialog .bpsel button{width:auto;margin:0;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:12px;font-weight:700}
+dialog .bpsel button:hover:not(:disabled){border-color:#b3a8ff}
+dialog .bpsel button:disabled{opacity:.4;cursor:default}
+
+/* 攻擊選目標、一次打到好幾隻 */
+dialog:has(.batk.wide){width:min(560px,calc(100vw - 24px))}
+.bhits{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3a48 transparent}
+.bhit{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#1d1d24;color:#e4e4ea}
+label.bhit{cursor:pointer}
+.bhit:has(:checked){border-color:#f5b041;background:#2e2412}
+.bhit [type=checkbox]{flex:none;width:20px;height:20px;accent-color:#f5b041;cursor:pointer}
+dialog .bhit img{flex:none;width:44px;aspect-ratio:299/418;object-fit:cover;border-radius:4px;margin:0}
+.bhit>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.bhit small{color:var(--muted);font-size:12px}
+.bhit .bhp{color:#f5b041;font-weight:700}
+.bhit [type=number]{flex:none;width:92px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#121218;color:#eee;font:inherit;font-weight:700}
+.bhw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+dialog .bhw button{width:auto;margin:0;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:#24242d;color:#e4e4ea;font:inherit;font-size:12px;font-weight:700}
+dialog .bhw button.hint{border-color:#f5b041;color:#f5b041}
