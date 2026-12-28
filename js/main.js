@@ -90,7 +90,7 @@ function cardFilter(host,onChange){
   host.innerHTML=`<div class="frow">
       <input class="search" data-f="q" type="search" placeholder="搜尋卡名或卡號…">
       <select data-f="prod" aria-label="卡包系列"><option value="">全部卡包系列</option>${prodOpts}</select>
-      <select data-f="sort" aria-label="排序"><option value="new">新卡在前</option><option value="old">舊卡在前</option><option value="hp">HP 高到低</option><option value="name">卡名</option></select>
+      <select data-f="sort" aria-label="排序"><option value="new">新卡在前</option><option value="old">舊卡在前</option><option value="hp">HP 高到低</option>${window.PRICES?'<option value="pd">價格高到低</option><option value="pa">價格低到高</option>':''}<option value="name">卡名</option></select>
       <button class="btn" data-f="reset" type="button">清除篩選</button>
     </div>
     <div class="frow tabs">${CAT_TABS.map(([v,t])=>`<button class="btn ${v==='all'?'on':''}" data-cat="${v}" type="button">${t}</button>`).join('')}</div>
@@ -146,6 +146,9 @@ function cardFilter(host,onChange){
         return true;
       });
       const s=st.sort;
+      // 價格排序：沒有參考價的卡一律排在最後
+      const pr=c=>window.PRICES?.p[c.id]??window.PRICES?.p[c.base]??null;
+      if(s==='pd'||s==='pa') return out.sort((a,b)=>{ const x=pr(a),y=pr(b); return (x==null)-(y==null)||(s==='pd'?y-x:x-y)||b.id-a.id; });
       return out.sort(s==='old'?(a,b)=>a.id-b.id:s==='hp'?(a,b)=>b.hp-a.hp||b.id-a.id:s==='name'?(a,b)=>a.name.localeCompare(b.name,'zh-Hant')||b.id-a.id:(a,b)=>b.id-a.id);
     }};
   return api;
