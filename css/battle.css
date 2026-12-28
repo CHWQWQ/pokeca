@@ -51,6 +51,9 @@ dialog .batkr button:focus-visible{outline:2px solid #f5b041;outline-offset:2px}
 .bab{position:absolute;left:50%;top:3px;z-index:1;translate:-50% 0;padding:2px 8px;border-radius:999px;background:#f5b041;color:#1c1405;font-size:12px;font-style:normal;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.6)}
 .bslot:has(.bab)>:is(button,.bst) img,.bslot:has(.bab)>img{box-shadow:0 0 0 3px #f5b041}
 
+/* 這回合才上場的寶可夢（靠下面，不會和「特性已用」、傷害、特殊狀態重疊） */
+.bnew{position:absolute;left:50%;bottom:18px;z-index:1;translate:-50% 0;padding:2px 8px;border-radius:999px;background:#5ad1a0;color:#06251a;font-size:12px;font-style:normal;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
+
 /* 第幾回合 */
 .bturn{display:inline-flex;flex-direction:column;align-items:center;padding:5px 16px;border-radius:12px;background:#24242d;border:1px solid var(--line);line-height:1.3}
 .bturn b{font-size:20px;font-weight:900;color:#e4e4ea;white-space:nowrap}
@@ -279,7 +282,7 @@ dialog .bstrip button:disabled{opacity:.45}
 dialog>button.bhide.bhide{position:absolute;top:12px;right:12px;z-index:3;width:auto;margin:0;padding:5px 12px;border:1px solid var(--line);border-radius:99px;background:#24242d;color:#e4e4ea;font:inherit;font-size:13px;font-weight:700;line-height:1.4}
 dialog>button.bhide.bhide:hover{border-color:#b3a8ff}
 dialog:has(>.bhide) .dchead{padding-right:76px}
-dialog.bmin.bmin[open]{display:block;width:fit-content;min-width:0;max-width:calc(100vw - 24px);max-height:none;margin:6px auto auto;padding:0;border:0;background:none;box-shadow:none;overflow:visible}
+dialog.bmin.bmin.bmin[open]{display:block;width:fit-content;min-width:0;max-width:calc(100vw - 24px);max-height:none;margin:6px 12px auto auto;padding:0;border:0;background:none;box-shadow:none;overflow:visible}
 dialog.bmin.bmin::backdrop{background:transparent;backdrop-filter:none}
 dialog.bmin>:not(.bhide){display:none!important}
 dialog.bmin>button.bhide.bhide{position:static;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 18px;border-color:#f5b041;background:#2e2412;color:#f5b041;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
@@ -461,3 +464,23 @@ dialog .bgears .bgear img{width:24px;margin:0;border-radius:3px}
 dialog:has(.batk.wide .bgears){width:min(760px,calc(100vw - 24px));max-width:none}
 @media (min-width:768px){ .batk.wide .bhits{max-height:52vh} .batk.wide .bhit{padding-block:6px} }
 @media (max-width:480px){ .bhit{flex-wrap:wrap} .bhit>span{min-width:55%} .bhit>.bhn{flex-basis:100%;flex-direction:row;align-items:center} }
+
+/* 閃一下：剛放上的競技場、剛進化的寶可夢（animation-delay 由程式接續，重畫不會重閃） */
+.bst.bglow{animation:bGlow 1.6s ease-out both}
+.bst.bglow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 48%,rgba(255,240,180,.4) 54%,transparent 70%) no-repeat;background-size:250% 100%;animation:bShine 1.6s ease-out both;animation-delay:inherit}
+@keyframes bGlow{0%{box-shadow:0 0 0 0 rgba(255,214,102,0)}18%{box-shadow:0 0 0 3px #ffd666,0 0 22px 6px rgba(255,214,102,.8);scale:1.06}100%{box-shadow:0 0 0 0 rgba(255,214,102,0);scale:1}}
+@keyframes bShine{from{background-position:120% 0}to{background-position:-60% 0}}
+.bnew.bevd{background:#ffd666;color:#3a2600}
+/* 這回合還可以手填能量：提示標籤和手牌裡的能量卡亮起來 */
+.bdid.can{border-color:#ffd666;background:#3a2f0e;color:#ffe08a;animation:bCan 1.8s ease-in-out infinite}
+.bhc.bcan img{box-shadow:0 0 0 2px #ffd666,0 0 12px 2px rgba(255,214,102,.55);border-radius:6px}
+@keyframes bCan{50%{box-shadow:0 0 0 3px rgba(255,214,102,.28)}}
+@media (prefers-reduced-motion:reduce){.bst.bglow,.bst.bglow::after,.bdid.can{animation:none}}
+
+/* 攻擊視窗：傷害旁邊的 3×3 快捷鍵（＋10…－50） */
+.bhit>.bstep{flex:none;display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+.bstep button{margin:0;padding:4px 0;border:1px solid var(--line);border-radius:7px;background:#24242d;color:#e4e4ea;font:inherit;font-size:13px;font-weight:800;line-height:1.3;cursor:pointer}
+.bstep button:hover{border-color:#b3a8ff;background:#2e2a48}
+.bstep button:active{scale:.94}
+.bstep button[data-step^="-"]{color:#ffb4b4}
+@media (max-width:480px){ .bhit>.bstep{flex-basis:100%;grid-template-columns:repeat(9,1fr)} .bstep button{font-size:11px} }

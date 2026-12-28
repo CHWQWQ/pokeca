@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="css/style.css">
 <script>try{if(sessionStorage.getItem("pokeca.pagefx")||(performance.getEntriesByType("navigation")[0]||{}).type==="reload")document.documentElement.classList.add("pfx")}catch(e){}</script>
 <!-- 改了 battle 的樣式或程式，就把 v= 後面換掉，瀏覽器才會抓新的 -->
-<link rel="stylesheet" href="css/battle.css?v=20261228-22">
+<link rel="stylesheet" href="css/battle.css?v=20261228-26">
 </head>
 <body class="ready">
 
@@ -99,6 +99,7 @@
               <li>看棄牌區或牌庫時，按卡片右上角的<b>放大鏡</b>可以看大圖和效果，看完會回到原本的視窗；對手的棄牌區直接點卡片就能看。</li>
               <li>想讓對手知道你要抓哪一隻：在<b>對手的寶可夢上按右鍵</b>（或點牠再按「指定這隻」），牠會在雙方畫面<b>閃兩下</b>。</li>
               <li>使用特性時，<b>雙方畫面中間都會跳出提示</b>，那隻寶可夢會標上黃色的「特性已用」（記錯了再點一次特性就取消），下個自己的回合自動清掉。</li>
+              <li>這回合才放上場的寶可夢會標上綠色的<b>「剛上場」</b>，雙方都看得到，換回合時自動消失。規則上牠這回合還不能進化；有卡牌效果時可以照樣進化，程式只會提醒你。</li>
               <li>手牌上方會自動記錄這回合<b>有沒有手填能量、用過支援者</b>，雙方都看得到；記錯了點一下就能更正，換回合時自動清掉。</li>
               <li><b>特填</b>：靠特性或卡片效果多填的能量張數，和每回合一次的手填分開算。從牌庫、棄牌區、公開區附加能量，或同一回合從手牌填第 2 張以後，都會自動加 1；點「特填」可以加減或和手填互換。</li>
               <li>備戰區平常最多 5 隻；有卡牌效果時可以放到 <b>8 隻</b>（標「效果」的 3 格）。效果結束後請自己把多的寶可夢丟到棄牌區。</li>
@@ -166,7 +167,7 @@
 <script src="js/data/prices.js"></script>
 <script src="js/main.js"></script>
 <script src="js/vendor/peerjs-1.5.4.min.js"></script>
-<script src="js/battle-sound.js?v=20261228-22"></script>
-<script src="js/battle.js?v=20261228-22"></script>
+<script src="js/battle-sound.js?v=20261228-26"></script>
+<script src="js/battle.js?v=20261228-26"></script>
 </body>
 </html>
