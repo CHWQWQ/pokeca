@@ -1123,3 +1123,13 @@
   .video video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
   .video-src{max-width:960px;margin:10px auto 0;font-size:var(--fs-sm);color:var(--muted)}
   .video-src a{color:var(--accent)}
+
+/* 圓角下拉清單（main.js 點 <select> 時打開，取代瀏覽器原生的方角清單） */
+.fmenu{position:fixed;z-index:9999;overflow-y:auto;padding:6px;border-radius:14px;border:1px solid var(--line);background:#1d1d24;box-shadow:0 12px 32px rgba(0,0,0,.5);animation:fmenuIn .14s ease-out;scrollbar-width:thin}
+.fmenu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;border-radius:9px;background:none;color:#e4e4ea;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer;transition:background .12s}
+.fmenu button.in{padding-left:22px}
+.fmenu button:hover,.fmenu button:focus-visible,.fmenu button:focus{background:#2a2840;outline:none}
+.fmenu button.on{background:#3b3486;color:#fff}
+.fmenu button:disabled{opacity:.4;cursor:default}
+.fmenu .fgrp{padding:10px 12px 4px;font-size:var(--fs-xs);color:var(--muted);font-weight:700}
+@keyframes fmenuIn{from{opacity:0;transform:translateY(-4px)}}

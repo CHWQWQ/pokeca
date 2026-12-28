@@ -506,3 +506,48 @@ document.querySelectorAll('video[data-pause-bgm]').forEach(v=>{
   fab.className='fab-top'; fab.type='button'; fab.setAttribute('aria-label','回到頂部'); fab.innerHTML='<svg class="i"><use href="#i-up"/></svg>';
   fab.onclick=()=>scrollTo({top:0,behavior:'smooth'}); document.body.append(fab);
   const onScroll=()=>fab.classList.toggle('show',scrollY>400); addEventListener('scroll',onScroll,{passive:true}); onScroll(); }
+
+// ===== 圓角下拉清單：瀏覽器原生的選項清單改不了外框，所以點選單時改開自己畫的清單 =====
+// 選單框本身還是原本的 <select>（值、表單送出、篩選事件都照舊）；手機保留原生選擇器比較好按
+if(matchMedia('(pointer:fine)').matches){
+  let menu=null, owner=null;
+  const close=()=>{ if(menu){ menu.remove(); menu=null; owner&&owner.focus(); owner=null; } };
+  const pick=(sel,v)=>{ if(sel.value!==v){ sel.value=v; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true})); } close(); };
+  function open(sel){
+    close(); owner=sel;
+    menu=document.createElement('div'); menu.className='fmenu'; menu.setAttribute('role','listbox');
+    // 每次打開都依目前的 <option> 重畫，選項是動態產生的（例如已存牌組）也不用另外同步
+    [...sel.children].forEach(n=>{
+      const add=(o,inGroup)=>{ const b=document.createElement('button'); b.type='button'; b.role='option'; b.textContent=o.text; b.dataset.v=o.value;
+        if(inGroup) b.classList.add('in'); if(o.disabled) b.disabled=true; if(o.selected) b.classList.add('on'); menu.append(b); };
+      if(n.tagName==='OPTGROUP'){ const h=document.createElement('div'); h.className='fgrp'; h.textContent=n.label; menu.append(h); [...n.children].forEach(o=>add(o,1)); }
+      else add(n);
+    });
+    (sel.closest('dialog')||document.body).append(menu);
+    const r=sel.getBoundingClientRect(), below=innerHeight-r.bottom-12, above=r.top-12, up=below<220&&above>below;
+    Object.assign(menu.style,{left:r.left+'px',minWidth:r.width+'px',maxHeight:Math.min(360,up?above:below)+'px'});
+    if(up) menu.style.bottom=(innerHeight-r.top+6)+'px'; else menu.style.top=(r.bottom+6)+'px';
+    const cur=menu.querySelector('.on')||menu.querySelector('button:not(:disabled)');
+    if(cur){ cur.scrollIntoView({block:'nearest'}); cur.focus({preventScroll:true}); }
+    menu.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) pick(sel,b.dataset.v); });
+    menu.addEventListener('keydown',e=>{
+      const all=[...menu.querySelectorAll('button:not(:disabled)')], i=all.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); all[Math.max(0,Math.min(all.length-1,i+(e.key==='ArrowDown'?1:-1)))]?.focus(); }
+      else if(e.key==='Home'||e.key==='End'){ e.preventDefault(); (e.key==='Home'?all[0]:all.at(-1))?.focus(); }
+      else if(e.key==='Escape'||e.key==='Tab'){ e.preventDefault(); close(); }
+    });
+  }
+  // 只換網站共用的選單；對戰頁的選單有自己的流程，保持原生
+  const FANCY='.frow select,.libf select,.deckbox select,.cform select';
+  document.addEventListener('mousedown',e=>{
+    const sel=e.target.closest?.(FANCY);
+    if(sel&&!sel.disabled&&e.button===0){ e.preventDefault(); if(owner===sel) close(); else { sel.focus(); open(sel); } return; }
+    if(menu&&!menu.contains(e.target)) close();
+  });
+  document.addEventListener('keydown',e=>{
+    const sel=e.target.closest?.(FANCY);
+    if(sel&&(e.key===' '||e.key==='Enter'||(e.altKey&&e.key==='ArrowDown'))){ e.preventDefault(); open(sel); }
+  });
+  addEventListener('resize',close);
+  addEventListener('scroll',e=>{ if(menu&&!menu.contains(e.target)) close(); },true);
+}
