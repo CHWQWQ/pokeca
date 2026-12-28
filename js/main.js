@@ -182,7 +182,7 @@ async function openCard(id,extra=''){
   const same=POOL.filter(x=>x.name===c.name).length;
   // 參考價：js/data/prices.js（tools/fetch_prices.py 從 TCGdex 抓的 Cardmarket 日版行情，歐元）
   const PR=window.PRICES, eur=PR&&(PR.p[id]??PR.p[c.base]);
-  const price=eur?`<tr><td>參考價</td><td>€${eur.toFixed(2)}（約 NT$${Math.max(1,Math.round(eur*PR.meta.twd_rate)).toLocaleString()}）<br><small class="muted">Cardmarket 日版行情・${esc(PR.meta.updated)}・資料來源 <a href="${PR.meta.url}" target="_blank" rel="noopener">TCGdex</a></small></td></tr>`:'';
+  const price=eur?`<tr><td>參考價</td><td>約 NT$${Math.max(1,Math.round(eur*PR.meta.twd_rate)).toLocaleString()}<br><small class="muted">Cardmarket 日版行情・${esc(PR.meta.updated)}・資料來源 <a href="${PR.meta.url}" target="_blank" rel="noopener">TCGdex</a></small></td></tr>`:'';
   // 左欄：卡圖 + 進化鏈 + 同名卡 + 圖鑑說明；右欄：基本資料和招式
   dlg.innerHTML=`<div class="cinfo"><div class="cside"><img src="${c.img}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=empty>縮圖還在產生中</div>'">
       ${evo}${d.description?`<p class="desc">${esc(d.description)}</p>`:''}
