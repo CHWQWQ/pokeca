@@ -180,6 +180,9 @@ async function openCard(id,extra=''){
   const lv={}; (d.evolution||[]).forEach(e=>(lv[e.level]=lv[e.level]||[]).push(e.name));
   const evo=Object.keys(lv).length>1?`<div class="evo"><span>進化鏈</span>${Object.keys(lv).sort().map(k=>lv[k].map(n=>`<button class="${n===c.name?'on':''}" data-q="${esc(n)}">${esc(n)}</button>`).join('<i>/</i>')).join('<i>→</i>')}</div>`:'';
   const same=POOL.filter(x=>x.name===c.name).length;
+  // 參考價：js/data/prices.js（tools/fetch_prices.py 從 TCGdex 抓的 Cardmarket 日版行情，歐元）
+  const PR=window.PRICES, eur=PR&&(PR.p[id]??PR.p[c.base]);
+  const price=eur?`<tr><td>參考價</td><td>€${eur.toFixed(2)}（約 NT$${Math.max(1,Math.round(eur*PR.meta.twd_rate)).toLocaleString()}）<br><small class="muted">Cardmarket 日版行情・${esc(PR.meta.updated)}・資料來源 <a href="${PR.meta.url}" target="_blank" rel="noopener">TCGdex</a></small></td></tr>`:'';
   // 左欄：卡圖 + 進化鏈 + 同名卡 + 圖鑑說明；右欄：基本資料和招式
   dlg.innerHTML=`<div class="cinfo"><div class="cside"><img src="${c.img}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=empty>縮圖還在產生中</div>'">
       ${evo}${d.description?`<p class="desc">${esc(d.description)}</p>`:''}
@@ -188,7 +191,7 @@ async function openCard(id,extra=''){
       <table>${row('分類',[c.category,c.cat?SUBS[c.cat]:c.stage].filter(Boolean).join(' · '))}${row('HP',c.hp||'')}${row('屬性',c.types)}
       ${c.cat===0&&c.prize>1?row('獎賞卡',`被擊倒時對手拿 ${c.prize} 張`):''}${row('弱點',tv(d.weakness))}${row('抵抗力',tv(d.resistance))}${row('撤退',d.retreat_cost)}
       ${row('標記',c.regulation)}${row('卡號',c.collector_number)}${row('收錄',d.products||c.products)}${row('繪師',d.illustrators)}
-      ${d.pokedex_no?row('圖鑑',`No.${d.pokedex_no} ${d.species||''}　${d.height_m?d.height_m+' m':''} ${d.weight_kg?d.weight_kg+' kg':''}`):''}${isAce(c)?row('規則','ACE SPEC（整副牌組只能放 1 張）'):''}${splitNote(c)?row('兩張一組',splitNote(c)):''}${extra}</table>
+      ${d.pokedex_no?row('圖鑑',`No.${d.pokedex_no} ${d.species||''}　${d.height_m?d.height_m+' m':''} ${d.weight_kg?d.weight_kg+' kg':''}`):''}${isAce(c)?row('規則','ACE SPEC（整副牌組只能放 1 張）'):''}${splitNote(c)?row('兩張一組',splitNote(c)):''}${price}${extra}</table>
       ${sk}
     </div></div>${cardNavHtml(id)}<button onclick="dlg.close()">關閉</button>`;
   dlg.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>goSearch(b.dataset.q));
