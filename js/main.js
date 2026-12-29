@@ -203,11 +203,15 @@ async function openCard(id,extra=''){
   playSound('flip');
   if(!dlg.open) dlg.showModal();
 }
-// 單張卡的台幣價：台版價（PRICES.tw，手動填）優先，沒有再用日版歐元行情 × 匯率
+// 單張卡的台幣價，依序找：這張的台版價（手動填）→ 這張的歐元行情 × 匯率
+// → 同名卡的台版價 → 同名卡最便宜的歐元行情（重印卡、牌組附的卡大多查不到自己的價格，用同名卡估）
 function cardTWD(c){
   const P=window.PRICES; if(!P||!c) return null;
+  const k=String(c.name??'').replace(/[<>【】]/g,''), twd=e=>Math.max(1,Math.round(e*P.meta.twd_rate));
   const tw=P.tw?.[c.id]??P.tw?.[c.base]; if(tw) return {v:tw, tw:true};
-  const eur=P.p[c.id]??P.p[c.base]; return eur?{v:Math.max(1,Math.round(eur*P.meta.twd_rate)), tw:false}:null;
+  const eur=P.p[c.id]??P.p[c.base]; if(eur) return {v:twd(eur), tw:false};
+  if(P.twn?.[k]) return {v:P.twn[k], tw:false};
+  return P.n?.[k]?{v:twd(P.n[k]), tw:false}:null;
 }
 // 整副牌估價：每張卡用「同名卡最便宜的版本」計算，同名卡有台版價就用台版價；查不到價格的張數另外列出
 function deckPrice(list){
