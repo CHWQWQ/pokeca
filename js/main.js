@@ -222,9 +222,12 @@ function cardTWD(c){
   const v=Math.round(Math.max(est,twFloor(c))); return v?{v, tw:false}:null;
 }
 // 整副牌估價：每張卡用「同名卡最便宜的版本」計算（同名卡有台版價就用台版價），再套台灣行情底價
-function deckPrice(list){
+// exact=true（組牌頁）：照牌組裡實際放的版本算，讓「換便宜版／高價版」看得出差別
+function deckPrice(list,exact){
   const P=window.PRICES; if(!P) return null; let twd=0, miss=0;
-  list.forEach(({id,name,n})=>{ const k=String(name??'').replace(/[<>【】]/g,'');
+  list.forEach(({id,name,n})=>{
+    if(exact&&byId[id]){ const v=cardTWD(byId[id])?.v; if(v) twd+=v*n; else miss+=n; return; }
+    const k=String(name??'').replace(/[<>【】]/g,'');
     const c=byId[id]||POOL.find(x=>x.name===name)||POOL.find(x=>x.name.replace(/[<>【】]/g,'')===k);
     const eur=P.n?.[k]??P.p[id], est=P.twn?.[k]??P.tw?.[id]??(eur?eur*P.meta.twd_rate:0);
     const v=P.twn?.[k]??P.tw?.[id]??Math.max(est,twFloor(c));

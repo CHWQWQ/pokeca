@@ -383,7 +383,7 @@
   .rules li.warn{color:#fcd34d}.rules li.warn::before{content:"!";color:#fbbf24;width:12px;text-align:center}
   .dlist{overflow:auto;min-height:220px;flex:1;display:flex;flex-direction:column;gap:1px;padding-right:4px}
   .dlist h5{font-size:13px;color:#f5b041;margin:8px 0 2px}
-  .drow{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:2px 6px;border-radius:8px}
+  .drow{display:grid;grid-template-columns:26px 1fr auto auto;gap:8px;align-items:center;padding:2px 6px;border-radius:8px}
   .drow:hover{background:#24242d}
   .drow img,.drow .ph{width:26px;height:36px;border-radius:4px;object-fit:cover;object-position:50% 20%;background:#2a2a34;cursor:pointer}
   .drow .n{font-size:13px;line-height:1.25;cursor:pointer}
@@ -1157,3 +1157,13 @@
 .total{align-items:center}
 .deckbox .dacts{flex-wrap:wrap;gap:4px}
 .deckbox .dacts .btn{flex:1 1 auto;padding:7px 6px;font-size:13px}
+/* 組牌頁：換版本按鈕 */
+.drow .rp{color:var(--gold)}
+.pv{display:flex;gap:3px}
+.pv button{height:22px;padding:0 5px;border-radius:6px;border:1px solid var(--line);background:#1d1d26;color:#bbb;font-size:11px;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+.pv button:hover:not(:disabled){background:#3b3486;color:#fff}
+.pv button:disabled{opacity:.3;cursor:default}
+.dprice{flex-wrap:wrap}
+.dprice .pall{flex-basis:100%;display:flex;gap:6px}
+.dprice .pall button{flex:1;padding:5px 8px;border-radius:8px;border:1px solid #2e2a55;background:#24204a;color:#ddd;font:inherit;font-size:12px;cursor:pointer;transition:background .15s}
+.dprice .pall button:hover{background:#3b3486;color:#fff}

@@ -25,12 +25,38 @@ poolEl.addEventListener('click',e=>{
 });
 poolEl.addEventListener('contextmenu',e=>{const pc=e.target.closest('.pc'); if(pc){e.preventDefault(); removeCard(+pc.dataset.id);}});
 
+// 同名卡的其他版本（同一個角色、同樣效果，只差稀有度和插畫），依價格由低到高排
+let printIdx=null;
+function prints(c){
+  if(!printIdx){ printIdx={}; POOL.forEach(x=>{ if(x.pair) return; (printIdx[x.name]=printIdx[x.name]||[]).push(x); }); }
+  return (printIdx[c.name]||[c]).map(x=>({c:x,v:cardTWD(x)?.v??0})).sort((a,b)=>a.v-b.v||a.c.id-b.c.id);
+}
+const priceOf=c=>cardTWD(c)?.v??0;
+// 換版本：張數整個搬到另一個版本（同名卡合計張數不變，所以不會違反 4 張規則）
+function swapPrint(id,toId){ if(id===toId) return; const k=cur.cards[id]||0; delete cur.cards[id]; cur.cards[toId]=(cur.cards[toId]||0)+k; }
+function stepPrint(id,dir){
+  const c=byId[id], me=priceOf(c), L=prints(c);
+  const t=dir<0?[...L].reverse().find(x=>x.v<me):L.find(x=>x.v>me);
+  if(t){ swapPrint(id,t.c.id); changed(); toast(`${c.name}：換成 ${t.c.collector_number||''}（NT$${t.v.toLocaleString()}）`); }
+}
+function allPrint(dir){
+  Object.keys(cur.cards).map(Number).forEach(id=>{ const c=byId[id]; if(!c||c.pair) return;
+    const L=prints(c), t=dir<0?L[0]:L.at(-1); if(t) swapPrint(id,t.c.id); });
+  changed(); toast(dir<0?'整副牌都換成最便宜的版本':'整副牌都換成最貴的版本');
+}
+
 // 牌組清單 + 規則檢查
 // 清單顯示方式：list＝一列一種卡，grid＝縮圖（一次看完整副牌），記在 localStorage
 let deckView=localStorage.getItem('deckView')||'list';
 document.querySelectorAll('#dView [data-v]').forEach(b=>{ b.classList.toggle('on',b.dataset.v===deckView);
   b.onclick=()=>{ deckView=b.dataset.v; localStorage.setItem('deckView',deckView);
     document.querySelectorAll('#dView [data-v]').forEach(x=>x.classList.toggle('on',x===b)); renderDeck(); }; });
+// 每列的「換便宜版 ↓ / 換高價版 ↑」：沒有更便宜（更貴）的同名卡時按鈕變灰
+function verBtns(c){
+  if(c.pair) return '<span></span>';
+  const L=prints(c), me=priceOf(c), lo=L.some(x=>x.v<me), hi=L.some(x=>x.v>me);
+  return `<div class="pv"><button data-lo="${c.id}" ${lo?'':'disabled'} title="換成更便宜的版本" aria-label="換成更便宜的版本">↓$</button><button data-hi="${c.id}" ${hi?'':'disabled'} title="換成更貴的版本" aria-label="換成更貴的版本">↑$</button></div>`;
+}
 function renderDeck(){
   const n=total(), ace=countWhere(isAce), rad=countWhere(isRadiant), basics=countWhere(isBasicMon);
   const over4=Object.entries(cur.cards).reduce((m,[id,k])=>{const c=byId[id]; if(c&&!isBasicEnergy(c)) m[c.name]=(m[c.name]||0)+k; return m;},{});
@@ -45,8 +71,9 @@ function renderDeck(){
   // 兩張一組的卡：左右數量不同只提醒（官網沒有禁止），不算違規
   Object.keys(SPLIT).forEach(id=>{ const a=cur.cards[id]||0, b=cur.cards[+id+HALF_OFS]||0, c=byId[id]; if(!c||(!a&&!b)) return;
     if(a!==b) rules.push(['warn',`${c.name}：${SPLIT[id].sides[0]} ${a} 張、${SPLIT[id].sides[1]} ${b} 張，要一${SPLIT[id].sides[0]}一${SPLIT[id].sides[1]}才能使用`]); });
-  const pr=total()?deckPrice(Object.entries(cur.cards).map(([id,k])=>({id,name:byId[id]?.name,n:k}))):null, pEl=document.getElementById('dPrice');
-  pEl.hidden=!pr; if(pr) pEl.innerHTML=`<span>整副牌估價</span><b>${deckPriceText(pr)}</b>`;
+  const pr=total()?deckPrice(Object.entries(cur.cards).map(([id,k])=>({id:+id,name:byId[id]?.name,n:k})),true):null, pEl=document.getElementById('dPrice');
+  pEl.hidden=!pr; if(pr) pEl.innerHTML=`<span>整副牌估價</span><b>${deckPriceText(pr)}</b>
+    <span class="pall"><button type="button" data-all="-1" title="每張卡都換成同名卡最便宜的版本">全換便宜版</button><button type="button" data-all="1" title="每張卡都換成同名卡最貴的版本">全換高價版</button></span>`;
   // 規則全部通過時收成一行，騰出空間給牌組清單；有問題才逐條列出
   const probs=rules.filter(([ok])=>ok!==true);
   document.getElementById('dRules').innerHTML=probs.length?probs.map(([ok,t])=>`<li class="${ok==='warn'?'warn':'bad'}">${t}</li>`).join('')
@@ -59,14 +86,15 @@ function renderDeck(){
       <b class="cnt">×${r.k}</b><span class="tq"><button data-m="${r.id}" aria-label="減少">−</button><button data-p="${r.id}" aria-label="增加">＋</button></span></div>`).join('')}</div>`
     : g.rows.map(r=>`
     <div class="drow" draggable="true" data-id="${r.id}">${r.c.img?`<img src="${r.c.img}" alt="" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}"></div>`}
-      <div class="n" data-info="${r.id}">${esc(r.c.name)}${halfLabel(r.c)}<small>${esc(subOf(r.c))}${isAce(r.c)?' · ACE SPEC':''}${(r.c.halfNo||r.c.collector_number)?' · '+esc(r.c.halfNo||r.c.collector_number):''}</small></div>
-      <div class="qty"><button data-m="${r.id}" aria-label="減少">−</button><b>${r.k}</b><button data-p="${r.id}" aria-label="增加">＋</button></div></div>`).join(''))).join('')
+      <div class="n" data-info="${r.id}">${esc(r.c.name)}${halfLabel(r.c)}<small>${esc(subOf(r.c))}${isAce(r.c)?' · ACE SPEC':''}${(r.c.halfNo||r.c.collector_number)?' · '+esc(r.c.halfNo||r.c.collector_number):''}${priceOf(r.c)?` · <span class="rp">NT$${priceOf(r.c).toLocaleString()}</span>`:''}</small></div>
+      ${verBtns(r.c)}<div class="qty"><button data-m="${r.id}" aria-label="減少">−</button><b>${r.k}</b><button data-p="${r.id}" aria-label="增加">＋</button></div></div>`).join(''))).join('')
     :'<div class="dempty">還沒有卡片<br>點左邊的卡片加入牌組</div>';
   renderSaved();
 }
 document.getElementById('dList').addEventListener('click',e=>{
-  const t=e.target.closest('[data-m],[data-p],[data-info]'); if(!t) return;
-  if(t.dataset.m) removeCard(+t.dataset.m); else if(t.dataset.p) addCard(+t.dataset.p);
+  const t=e.target.closest('[data-m],[data-p],[data-info],[data-lo],[data-hi]'); if(!t) return;
+  if(t.dataset.lo) stepPrint(+t.dataset.lo,-1); else if(t.dataset.hi) stepPrint(+t.dataset.hi,1);
+  else if(t.dataset.m) removeCard(+t.dataset.m); else if(t.dataset.p) addCard(+t.dataset.p);
   else showInfo(+t.dataset.info);
 });
 document.getElementById('dName').addEventListener('input',e=>{cur.name=e.target.value||'未命名牌組'; persist();});
@@ -175,3 +203,4 @@ document.getElementById('dLoad').addEventListener('click',()=>{
 // 網址帶 ?deck= 時直接讀取
 { const q=new URLSearchParams(location.search).get('deck');
   if(q&&POOL.length){ try{ loadDeckCode(q); }catch(e){ toast(e.message); } history.replaceState(null,'',location.pathname); } }
+document.getElementById('dPrice').addEventListener('click',e=>{ const b=e.target.closest('[data-all]'); if(b) allPrint(+b.dataset.all); });
