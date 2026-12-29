@@ -33,7 +33,9 @@ const deckStd=()=>{ const ids=Object.keys(cur.cards); return ids.length>0&&ids.e
 let printIdx=null;
 function prints(c,std){
   if(!printIdx){ printIdx={}; POOL.forEach(x=>{ if(x.pair) return; (printIdx[x.name]=printIdx[x.name]||[]).push(x); }); }
-  return (printIdx[c.name]||[c]).filter(x=>!std||isStd(x)).map(x=>({c:x,v:cardTWD(x)?.v??0})).sort((a,b)=>a.v-b.v||a.c.id-b.c.id);
+  // 只換成招式、特性、效果完全一樣的版本（js/data/same.js 由 tools/build_same.py 產生）
+  const grp=x=>window.CARD_SAME?.[x.base??x.id]??0, g=grp(c);
+  return (printIdx[c.name]||[c]).filter(x=>grp(x)===g&&(!std||isStd(x))).map(x=>({c:x,v:cardTWD(x)?.v??0})).sort((a,b)=>a.v-b.v||a.c.id-b.c.id);
 }
 const priceOf=c=>cardTWD(c)?.v??0;
 // 換版本：張數整個搬到另一個版本（同名卡合計張數不變，所以不會違反 4 張規則）
