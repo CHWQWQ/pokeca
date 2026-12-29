@@ -26,6 +26,11 @@ poolEl.addEventListener('click',e=>{
 poolEl.addEventListener('contextmenu',e=>{const pc=e.target.closest('.pc'); if(pc){e.preventDefault(); removeCard(+pc.dataset.id);}});
 
 // 牌組清單 + 規則檢查
+// 清單顯示方式：list＝一列一種卡，grid＝縮圖（一次看完整副牌），記在 localStorage
+let deckView=localStorage.getItem('deckView')||'list';
+document.querySelectorAll('#dView [data-v]').forEach(b=>{ b.classList.toggle('on',b.dataset.v===deckView);
+  b.onclick=()=>{ deckView=b.dataset.v; localStorage.setItem('deckView',deckView);
+    document.querySelectorAll('#dView [data-v]').forEach(x=>x.classList.toggle('on',x===b)); renderDeck(); }; });
 function renderDeck(){
   const n=total(), ace=countWhere(isAce), rad=countWhere(isRadiant), basics=countWhere(isBasicMon);
   const over4=Object.entries(cur.cards).reduce((m,[id,k])=>{const c=byId[id]; if(c&&!isBasicEnergy(c)) m[c.name]=(m[c.name]||0)+k; return m;},{});
@@ -42,13 +47,20 @@ function renderDeck(){
     if(a!==b) rules.push(['warn',`${c.name}：${SPLIT[id].sides[0]} ${a} 張、${SPLIT[id].sides[1]} ${b} 張，要一${SPLIT[id].sides[0]}一${SPLIT[id].sides[1]}才能使用`]); });
   const pr=total()?deckPrice(Object.entries(cur.cards).map(([id,k])=>({id,name:byId[id]?.name,n:k}))):null, pEl=document.getElementById('dPrice');
   pEl.hidden=!pr; if(pr) pEl.innerHTML=`<span>整副牌估價</span><b>${deckPriceText(pr)}</b>`;
-  document.getElementById('dRules').innerHTML=rules.map(([ok,t])=>`<li class="${ok==='warn'?'warn':ok?'':'bad'}">${t}</li>`).join('');
+  // 規則全部通過時收成一行，騰出空間給牌組清單；有問題才逐條列出
+  const probs=rules.filter(([ok])=>ok!==true);
+  document.getElementById('dRules').innerHTML=probs.length?probs.map(([ok,t])=>`<li class="${ok==='warn'?'warn':'bad'}">${t}</li>`).join('')
+    :`<li>符合規則（60 張、同名卡 ≤ 4、ACE SPEC ≤ 1…）</li>`;
   const rows=Object.entries(cur.cards).map(([id,k])=>({c:byId[id],k,id:+id})).filter(r=>r.c);
   const groups=['寶可夢','訓練家','能量'].map(cat=>({cat,rows:rows.filter(r=>r.c.category===cat).sort((a,b)=>subOf(a.c).localeCompare(subOf(b.c),'zh-Hant')||a.c.name.localeCompare(b.c.name,'zh-Hant'))})).filter(g=>g.rows.length);
-  document.getElementById('dList').innerHTML=groups.length?groups.map(g=>`<h5>${g.cat}（${g.rows.reduce((a,r)=>a+r.k,0)}）</h5>`+g.rows.map(r=>`
+  const dl=document.getElementById('dList'); dl.classList.toggle('grid',deckView==='grid');
+  dl.innerHTML=groups.length?groups.map(g=>`<h5>${g.cat}（${g.rows.reduce((a,r)=>a+r.k,0)}）</h5>`+(deckView==='grid'
+    ? `<div class="dgrid">${g.rows.map(r=>`<div class="drow dtile" draggable="true" data-id="${r.id}" title="${esc(r.c.name)}">${r.c.img?`<img src="${r.c.img}" alt="${esc(r.c.name)}" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}">${esc(r.c.name)}</div>`}
+      <b class="cnt">×${r.k}</b><span class="tq"><button data-m="${r.id}" aria-label="減少">−</button><button data-p="${r.id}" aria-label="增加">＋</button></span></div>`).join('')}</div>`
+    : g.rows.map(r=>`
     <div class="drow" draggable="true" data-id="${r.id}">${r.c.img?`<img src="${r.c.img}" alt="" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}"></div>`}
       <div class="n" data-info="${r.id}">${esc(r.c.name)}${halfLabel(r.c)}<small>${esc(subOf(r.c))}${isAce(r.c)?' · ACE SPEC':''}${(r.c.halfNo||r.c.collector_number)?' · '+esc(r.c.halfNo||r.c.collector_number):''}</small></div>
-      <div class="qty"><button data-m="${r.id}" aria-label="減少">−</button><b>${r.k}</b><button data-p="${r.id}" aria-label="增加">＋</button></div></div>`).join('')).join('')
+      <div class="qty"><button data-m="${r.id}" aria-label="減少">−</button><b>${r.k}</b><button data-p="${r.id}" aria-label="增加">＋</button></div></div>`).join(''))).join('')
     :'<div class="dempty">還沒有卡片<br>點左邊的卡片加入牌組</div>';
   renderSaved();
 }

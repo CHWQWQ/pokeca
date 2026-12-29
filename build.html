@@ -78,12 +78,12 @@
                 <select id="dSaved" aria-label="已儲存的牌組"></select>
                 <button class="btn" id="dNew" title="開一副新的空牌組">新牌組</button>
               </div>
-              <div class="total"><span>牌組張數</span><span><b id="dTotal">0</b> / 60</span></div>
+              <div class="total"><span>牌組張數</span><div class="dview" id="dView" role="group" aria-label="清單顯示方式"><button class="on" data-v="list" type="button">清單</button><button data-v="grid" type="button">縮圖</button></div><span><b id="dTotal">0</b> / 60</span></div>
               <div class="prog"><i id="dProg" style="width:0"></i></div>
               <ul class="rules" id="dRules"></ul>
               <p class="dprice" id="dPrice" hidden></p>
               <div class="dlist" id="dList"></div>
-              <div class="row" style="flex-wrap:wrap">
+              <div class="row dacts">
                 <button class="btn on" id="dSave">儲存</button>
                 <button class="btn" id="dShare">分享代碼</button>
                 <button class="btn" id="dLoad">讀取代碼</button>
