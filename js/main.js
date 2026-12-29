@@ -203,14 +203,21 @@ async function openCard(id,extra=''){
   playSound('flip');
   if(!dlg.open) dlg.showModal();
 }
-// 台灣行情底價（NT$）：歐洲日版普通卡常常一張不到 NT$5，但台灣實際買卡很少低於這些價格。
-// 數字參考卡拍拍成交價（例如超級路卡利歐Zex 約 NT$152、普通寶可夢約 NT$1～5）粗估，可自行調整。
-const TW_FLOOR={megaEx:160, ex:150, v:60, ace:100, supporter:30, item:18, special:20, basic:3, mon:10};
+// 台灣行情估價（NT$）：歐洲日版行情常常比台灣便宜很多，所以另外用「卡片種類 × 使用熱度 × 標記」估一個台灣價，
+// 跟日版換算價取較高者。依據卡拍拍成交價觀察：越多熱門牌組在用越貴（席藍 NT$172、喵喵ex NT$152），
+// 快退標（H）或沒人用的卡便宜（碧草面具ex NT$11、貓老大 NT$1）。
+// TW_BASE：熱度普通時各種卡的價格；熱度來自 js/data/usage.js（tools/build_usage.py 產生）
+const TW_BASE={megaEx:180, ex:110, v:40, ace:60, supporter:30, item:10, special:12, basic:2, mon:5};
+const TW_REG={J:1.2, I:1, H:0.6};          // 其他更舊的標記（已經不能在標準賽用）×0.3
+const TW_K={min:0.05, div:5};            // 熱度倍率＝min＋√熱度÷div：沒人用的卡只剩 min 倍
 function twFloor(c){
-  if(!c) return 0; const n=c.name||'';
-  if(c.cat===0) return /ex$/i.test(n)?(/^(<.*?>)?超級/.test(n)?TW_FLOOR.megaEx:TW_FLOOR.ex):/(V|VSTAR|VMAX)$/.test(n)?TW_FLOOR.v:TW_FLOOR.mon;
-  if(isAce(c)) return TW_FLOOR.ace;
-  return c.cat===3?TW_FLOOR.supporter:c.cat===5?TW_FLOOR.basic:c.cat===6?TW_FLOOR.special:TW_FLOOR.item;
+  if(!c) return 0; const n=c.name||'', B=TW_BASE;
+  // 牌組頁的卡片資料沒有 cat 數字，從「寶可夢／支援者卡…」文字換算
+  const cat=c.cat??(c.category==='寶可夢'?0:Math.max(1,SUBS.indexOf(c.subcategory)));
+  const base=cat===0?(/ex$/i.test(n)?(/^(<.*?>)?超級/.test(n)?B.megaEx:B.ex):/(V|VSTAR|VMAX)$/.test(n)?B.v:B.mon)
+    :isAce(c)?B.ace:cat===3?B.supporter:cat===5?B.basic:cat===6?B.special:B.item;
+  const heat=window.CARD_USE?.[n.replace(/[<>【】]/g,'')]||0;   // 0（沒人用）～ 約 90（每副都放）
+  return base*(TW_K.min+Math.sqrt(heat)/TW_K.div)*(TW_REG[c.regulation]??0.3);
 }
 // 單張卡的台幣價，依序找：這張的台版價（手動填，直接採用）→ 這張的歐元行情 × 匯率
 // → 同名卡的台版價 → 同名卡最便宜的歐元行情；最後再跟台灣行情底價取較高者

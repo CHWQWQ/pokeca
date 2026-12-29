@@ -1,2 +1,2 @@
 /* 由 tools/import_tw_prices.py 從 價格/台版價格填寫表.xlsx 產生，請勿手改 */
-window.PRICES=window.PRICES||{meta:{twd_rate:0},p:{},n:{}};PRICES.tw={"20184":152,"20197":1};PRICES.twn={"超級路卡利歐Zex":152,"貓老大":1};
+window.PRICES=window.PRICES||{meta:{twd_rate:0},p:{},n:{}};PRICES.tw={"11282":172,"14677":11,"14062":7,"14071":180,"14227":300,"14236":920,"18038":152,"20184":152,"20197":1};PRICES.twn={"席藍":172,"厄鬼椪 碧草面具ex":11,"超級沙奈朵ex":7,"超級袋獸ex":180,"喵喵ex":152,"超級路卡利歐Zex":152,"貓老大":1};
