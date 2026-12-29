@@ -19,11 +19,12 @@ UA = {'User-Agent': 'pokeca-school-project/1.0'}
 # TCGdex 的英文稀有度 → 卡面上的代號
 CODE = {
     'common': 'C', 'uncommon': 'U', 'rare': 'R', 'double rare': 'RR', 'triple rare': 'RRR',
-    'illustration rare': 'AR', 'art rare': 'AR', 'ultra rare': 'SR', 'super rare': 'SR', 'secret rare': 'SR',
+    'illustration rare': 'AR', 'art rare': 'AR', 'ultra rare': 'SR', 'super rare': 'SR', 'secret rare': 'UR',
+    'black white rare': 'BWR', 'futuristic rare': '',
     'special illustration rare': 'SAR', 'special art rare': 'SAR', 'hyper rare': 'UR', 'ultra secret rare': 'UR',
     'mega hyper rare': 'MUR', 'ace spec rare': 'ACE', 'shiny rare': 'S', 'shiny ultra rare': 'SSR',
     'character rare': 'CHR', 'character super rare': 'CSR', 'amazing rare': 'A', 'radiant rare': 'K',
-    'promo': 'PR', 'none': '',
+    'promo': 'PR', 'none': '', '': '',
 }
 
 
@@ -72,9 +73,14 @@ def main():
                     json.dump(cache, open(CACHE, 'w', encoding='utf-8'), ensure_ascii=False)
                     print(f'{i}/{len(todo)}', flush=True)
 
+    pset = {str(c[0]): c[9] for c in cards}
+    prods = json.loads(s[s.index('{'):s.rindex('}') + 1])['products']
     out, unknown = {}, set()
     for cid, r in cache.items():
         code = CODE.get(r.strip().lower())
+        # TCGdex 日文版：朱紫的金卡叫 Secret Rare（＝UR），超級進化系列沒有金卡，Secret Rare 是 SR
+        if code == 'UR' and r.strip().lower() == 'secret rare' and prods[pset[cid]][0].startswith('M'):
+            code = 'SR'
         if code is None:
             unknown.add(r)
             continue
