@@ -9,7 +9,7 @@ TCGdex 台灣中文版（zh-tw）有的系列用中文版；沒有的改查日�
       python tools/fetch_prices.py --limit 30  只抓 30 張試跑
       python tools/fetch_prices.py --build     只用快取重建 prices.js
 """
-import json, os, sys, time, urllib.request, urllib.error, datetime
+import json, os, re, sys, time, urllib.request, urllib.error, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'tools', 'cache', 'tcgdex_prices.json')
@@ -39,6 +39,13 @@ def load_cards():
     sets = [p[0] for p in d['products']]
     # cards 欄位：0=id … 9=系列索引 10=卡號（如 001/100）
     return [(c[0], sets[c[9]], c[10].split('/')[0]) for c in d['cards']]
+
+
+def load_names():
+    s = open(os.path.join(ROOT, 'js', 'data', 'cards.js'), encoding='utf-8').read()
+    d = json.loads(s[s.index('{'):s.rindex('}') + 1])
+    # 卡名去掉 <竹蘭的>、【火】 這類括號，和牌組資料的寫法（竹蘭的…、基本火能量）一致
+    return {c[0]: re.sub(r'[<>【】]', '', c[1]) for c in d['cards']}
 
 
 def pick(cm):
@@ -104,13 +111,19 @@ def main():
     json.dump(cache, open(CACHE, 'w', encoding='utf-8'), ensure_ascii=False)
 
     prices = {k: v['p'] for k, v in cache['cards'].items() if v['p']}
+    # 同名卡最低價：整副牌估價時，玩家通常買同名卡裡最便宜的版本
+    names = {}
+    for cid, name in load_names().items():
+        v = prices.get(str(cid))
+        if v and (name not in names or v < names[name]):
+            names[name] = v
     dates = sorted(v['u'] for v in cache['cards'].values() if v['u'])
     meta = {'source': 'TCGdex（Cardmarket 行情）', 'url': 'https://tcgdex.dev',
             'unit': 'EUR', 'twd_rate': rate, 'updated': dates[-1] if dates else str(datetime.date.today()),
             'count': len(prices)}
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write('// 卡片參考價（歐元），由 tools/fetch_prices.py 產生，請勿手動修改\n')
-        f.write('window.PRICES=' + json.dumps({'meta': meta, 'p': prices}, ensure_ascii=False, separators=(',', ':')) + ';\n')
+        f.write('window.PRICES=' + json.dumps({'meta': meta, 'p': prices, 'n': names}, ensure_ascii=False, separators=(',', ':')) + ';\n')
     print('寫入', OUT, meta)
 
 

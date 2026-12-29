@@ -153,7 +153,7 @@ function openDeck(d,push=true){
   if(!d) return;
   if(d.other) openOther(push); else {
   const img=cardImg(d.cover), t=d.trend||[], tmax=Math.max(...t.map(x=>x.share),1);
-  const avg=avgList(d), total=avg.reduce((a,c)=>a+c.n,0);
+  const avg=avgList(d), total=avg.reduce((a,c)=>a+c.n,0); const pr=deckPrice(avg);
   const rank=[...D.decks].sort((a,b)=>b.meta_share-a.meta_share).indexOf(d)+1;
   deckView.innerHTML=`
     <div class="dvhead">
@@ -172,7 +172,7 @@ function openDeck(d,push=true){
         </div>
       </div>
       ${libSection(d)}
-      <div class="dbox"><h4>平均化牌組 <small>（${total} 張・使用率過半的卡，張數取平均；是統計推算，不是某位玩家的牌表）</small></h4>
+      <div class="dbox"><h4>平均化牌組${pr?` <span class="dvprice">${deckPriceText(pr)}</span>`:''} <small>（${total} 張・使用率過半的卡，張數取平均；是統計推算，不是某位玩家的牌表）</small></h4>
         <div class="avgl">${avg.map(c=>{ const im=cardImg(c.id)||(byId[c.id]&&byId[c.id].img);
           return `<button class="dlc" type="button" data-k="${d.cards.indexOf(d.cards.find(x=>x.id===c.id&&x.name===c.name))}" title="${esc(c.name)}">${im?`<img src="${im}" alt="${esc(c.name)}" loading="lazy">`:`<span class="noimg">${esc(c.name)}</span>`}<span class="dln">${c.n}</span></button>`; }).join('')}</div></div>
       <div class="dcols">

@@ -203,6 +203,13 @@ async function openCard(id,extra=''){
   playSound('flip');
   if(!dlg.open) dlg.showModal();
 }
+// 整副牌估價：每張卡用「同名卡最便宜的版本」計算（沒有就用這張本身的價格），查不到價格的張數另外列出
+function deckPrice(list){
+  const P=window.PRICES; if(!P) return null; let eur=0, miss=0;
+  list.forEach(({id,name,n})=>{ const v=P.n?.[String(name??'').replace(/[<>【】]/g,'')]??P.p[id]; if(v) eur+=v*n; else miss+=n; });
+  return {twd:Math.round(eur*P.meta.twd_rate), miss};
+}
+const deckPriceText=r=>r?`約 NT$${r.twd.toLocaleString()}${r.miss?`（${r.miss} 張查無價格，未計入）`:''}`:'';
 // 上一張 / 下一張：照目前篩選出來的順序（window.navList 由各頁設定）
 function cardNavHtml(id){
   const L=window.navList||[], i=L.indexOf(id); if(i<0||L.length<2) return '';

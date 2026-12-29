@@ -40,6 +40,8 @@ function renderDeck(){
   // 兩張一組的卡：左右數量不同只提醒（官網沒有禁止），不算違規
   Object.keys(SPLIT).forEach(id=>{ const a=cur.cards[id]||0, b=cur.cards[+id+HALF_OFS]||0, c=byId[id]; if(!c||(!a&&!b)) return;
     if(a!==b) rules.push(['warn',`${c.name}：${SPLIT[id].sides[0]} ${a} 張、${SPLIT[id].sides[1]} ${b} 張，要一${SPLIT[id].sides[0]}一${SPLIT[id].sides[1]}才能使用`]); });
+  const pr=total()?deckPrice(Object.entries(cur.cards).map(([id,k])=>({id,name:byId[id]?.name,n:k}))):null, pEl=document.getElementById('dPrice');
+  pEl.hidden=!pr; if(pr) pEl.innerHTML=`<span>整副牌估價</span><b>${deckPriceText(pr)}</b>`;
   document.getElementById('dRules').innerHTML=rules.map(([ok,t])=>`<li class="${ok==='warn'?'warn':ok?'':'bad'}">${t}</li>`).join('');
   const rows=Object.entries(cur.cards).map(([id,k])=>({c:byId[id],k,id:+id})).filter(r=>r.c);
   const groups=['寶可夢','訓練家','能量'].map(cat=>({cat,rows:rows.filter(r=>r.c.category===cat).sort((a,b)=>subOf(a.c).localeCompare(subOf(b.c),'zh-Hant')||a.c.name.localeCompare(b.c.name,'zh-Hant'))})).filter(g=>g.rows.length);
