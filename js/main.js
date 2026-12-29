@@ -147,7 +147,7 @@ function cardFilter(host,onChange){
       });
       const s=st.sort;
       // 價格排序：沒有參考價的卡一律排在最後
-      const pr=c=>window.PRICES?.p[c.id]??window.PRICES?.p[c.base]??null;
+      const pr=c=>cardTWD(c)?.v??null;
       if(s==='pd'||s==='pa') return out.sort((a,b)=>{ const x=pr(a),y=pr(b); return (x==null)-(y==null)||(s==='pd'?y-x:x-y)||b.id-a.id; });
       return out.sort(s==='old'?(a,b)=>a.id-b.id:s==='hp'?(a,b)=>b.hp-a.hp||b.id-a.id:s==='name'?(a,b)=>a.name.localeCompare(b.name,'zh-Hant')||b.id-a.id:(a,b)=>b.id-a.id);
     }};
@@ -183,9 +183,9 @@ async function openCard(id,extra=''){
   const lv={}; (d.evolution||[]).forEach(e=>(lv[e.level]=lv[e.level]||[]).push(e.name));
   const evo=Object.keys(lv).length>1?`<div class="evo"><span>進化鏈</span>${Object.keys(lv).sort().map(k=>lv[k].map(n=>`<button class="${n===c.name?'on':''}" data-q="${esc(n)}">${esc(n)}</button>`).join('<i>/</i>')).join('<i>→</i>')}</div>`:'';
   const same=POOL.filter(x=>x.name===c.name).length;
-  // 參考價：js/data/prices.js（tools/fetch_prices.py 從 TCGdex 抓的 Cardmarket 日版行情，歐元）
-  const PR=window.PRICES, eur=PR&&(PR.p[id]??PR.p[c.base]);
-  const price=eur?`<tr><td>參考價</td><td>約 NT$${Math.max(1,Math.round(eur*PR.meta.twd_rate)).toLocaleString()}</td></tr>`:'';
+  // 價格：有手動填的台版價（prices_tw.js）就顯示台版價，否則顯示日版行情換算的參考價（prices.js）
+  const cp=cardTWD(c);
+  const price=cp?`<tr><td>${cp.tw?'台版價':'參考價'}</td><td>${cp.tw?'':'約 '}NT$${cp.v.toLocaleString()}</td></tr>`:'';
   // 左欄：卡圖 + 進化鏈 + 同名卡 + 圖鑑說明；右欄：基本資料和招式
   dlg.innerHTML=`<div class="cinfo"><div class="cside"><img src="${c.img}" alt="${esc(c.name)}" onerror="this.outerHTML='<div class=empty>縮圖還在產生中</div>'">
       ${evo}${d.description?`<p class="desc">${esc(d.description)}</p>`:''}
@@ -203,11 +203,19 @@ async function openCard(id,extra=''){
   playSound('flip');
   if(!dlg.open) dlg.showModal();
 }
-// 整副牌估價：每張卡用「同名卡最便宜的版本」計算（沒有就用這張本身的價格），查不到價格的張數另外列出
+// 單張卡的台幣價：台版價（PRICES.tw，手動填）優先，沒有再用日版歐元行情 × 匯率
+function cardTWD(c){
+  const P=window.PRICES; if(!P||!c) return null;
+  const tw=P.tw?.[c.id]??P.tw?.[c.base]; if(tw) return {v:tw, tw:true};
+  const eur=P.p[c.id]??P.p[c.base]; return eur?{v:Math.max(1,Math.round(eur*P.meta.twd_rate)), tw:false}:null;
+}
+// 整副牌估價：每張卡用「同名卡最便宜的版本」計算，同名卡有台版價就用台版價；查不到價格的張數另外列出
 function deckPrice(list){
-  const P=window.PRICES; if(!P) return null; let eur=0, miss=0;
-  list.forEach(({id,name,n})=>{ const v=P.n?.[String(name??'').replace(/[<>【】]/g,'')]??P.p[id]; if(v) eur+=v*n; else miss+=n; });
-  return {twd:Math.round(eur*P.meta.twd_rate), miss};
+  const P=window.PRICES; if(!P) return null; let twd=0, miss=0;
+  list.forEach(({id,name,n})=>{ const k=String(name??'').replace(/[<>【】]/g,'');
+    const eur=P.n?.[k]??P.p[id], v=P.twn?.[k]??P.tw?.[id]??(eur?eur*P.meta.twd_rate:0);
+    if(v) twd+=v*n; else miss+=n; });
+  return {twd:Math.round(twd), miss};
 }
 const deckPriceText=r=>r?`約 NT$${r.twd.toLocaleString()}${r.miss?`（${r.miss} 張查無價格，未計入）`:''}`:'';
 // 上一張 / 下一張：照目前篩選出來的順序（window.navList 由各頁設定）
