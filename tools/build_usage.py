@@ -20,7 +20,9 @@ def main():
     out = {k: round(v, 2) for k, v in sorted(use.items(), key=lambda x: -x[1]) if v >= 0.01}
     path = os.path.join(ROOT, 'js', 'data', 'usage.js')
     with open(path, 'w', encoding='utf-8') as f:
-        f.write(f'/* 由 tools/build_usage.py 從 decks.js（{data["week"]["label"]}）產生 */\n')
+        # 週次標籤用 json.dumps 寫成字串值，不直接塞進註解（避免資料裡的 */ 跳出註解變成程式碼）
+        f.write('/* 由 tools/build_usage.py 從 decks.js 產生 */\n')
+        f.write('window.CARD_USE_WEEK=' + json.dumps(str(data['week']['label']), ensure_ascii=False) + ';\n')
         f.write('window.CARD_USE=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
     print(f'已產生 {path}：{len(out)} 種卡')
 
