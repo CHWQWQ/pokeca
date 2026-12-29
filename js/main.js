@@ -216,6 +216,9 @@ const TW_SECRET=2;   // 卡號超過系列總數的高稀有版（SR／SAR／UR�
 const TW_PRINT=3;    // 一般版重印超過 3 次的卡 ×√(3÷次數)：吉雉雞ex 重印 8 次，很多人用卻只要 NT$14
 // 卡圖有女角的卡比較搶手：卡名含這些人物（女性訓練家的支援者卡、「莉莉艾的」這類訓練家寶可夢）估價再 ×TW_GIRL。
 // 資料裡沒有「卡圖畫了誰」，只能靠卡名判斷；SAR 等卡名看不出女角的卡，請用台版價填寫表補。名單可自行增減。
+// ACE SPEC（每副牌只能放 1 張，大家都要找）：保值，快退標也只打 8 折；價格＝min＋max×(1−e^(−熱度÷10))
+// 依卡拍拍：不公印章（熱度 42）NT$226、貴重手推車（熱度 4、H 標）NT$104
+const TW_ACE={min:80, max:150, H:0.8};
 const TW_GIRL=1.3;
 const GIRLS=['莉莉艾','瑪俐','奇樹','竹蘭','莉佳','小霞','小光','白露','水蓮','阿塞蘿拉','阿蜜','艾莉絲','琉琪亞','枇琶','越橘','紫竽',
   '朵拉塞娜','鳴依','巴貝娜','荷蓮娜','小南','火箭隊的雅典娜','馥好','瑪琪艾兒','寶可夢中心的姐姐','女服務生','野餐女孩'];
@@ -227,6 +230,7 @@ function twFloor(c){
   const base=cat===0?(/ex$/i.test(n)?(/^(<.*?>)?超級/.test(n)?B.megaEx:B.ex):/(V|VSTAR|VMAX)$/.test(n)?B.v:B.mon)
     :isAce(c)?B.ace:cat===3?B.supporter:cat===5?B.basic:cat===6?B.special:B.item;
   const heat=window.CARD_USE?.[n.replace(/[<>【】]/g,'')]||0;   // 0（沒人用）～ 約 90（每副都放）
+  if(cat!==0&&isAce(c)) return (TW_ACE.min+TW_ACE.max*(1-Math.exp(-heat/TW_K.k)))*(c.regulation==='H'?TW_ACE.H:TW_REG[c.regulation]?1:0.3);
   const prod=(DB&&c.prod!=null?DB.products[c.prod]?.[1]:c.products?.[0])||'';
   const [no,of]=String(c.collector_number||'').split('/').map(Number);
   return base*(TW_K.min+TW_K.max*(1-Math.exp(-heat/TW_K.k)))*(TW_REG[c.regulation]??0.2)*(isGirl(n)?TW_GIRL:1)
