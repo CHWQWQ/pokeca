@@ -82,7 +82,7 @@ function renderDeck(){
   const groups=['寶可夢','訓練家','能量'].map(cat=>({cat,rows:rows.filter(r=>r.c.category===cat).sort((a,b)=>subOf(a.c).localeCompare(subOf(b.c),'zh-Hant')||a.c.name.localeCompare(b.c.name,'zh-Hant'))})).filter(g=>g.rows.length);
   const dl=document.getElementById('dList'); dl.classList.toggle('grid',deckView==='grid');
   dl.innerHTML=groups.length?groups.map(g=>`<h5>${g.cat}（${g.rows.reduce((a,r)=>a+r.k,0)}）</h5>`+(deckView==='grid'
-    ? `<div class="dgrid">${g.rows.map(r=>`<div class="drow dtile" draggable="true" data-id="${r.id}" title="${esc(r.c.name)}">${r.c.img?`<img src="${r.c.img}" alt="${esc(r.c.name)}" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}">${esc(r.c.name)}</div>`}
+    ? `<div class="dgrid">${g.rows.map(r=>`<div class="drow dgtile" draggable="true" data-id="${r.id}" title="${esc(r.c.name)}">${r.c.img?`<img src="${r.c.img}" alt="${esc(r.c.name)}" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}">${esc(r.c.name)}</div>`}
       <b class="cnt">×${r.k}</b><span class="tq"><button data-m="${r.id}" aria-label="減少">−</button><button data-p="${r.id}" aria-label="增加">＋</button></span></div>`).join('')}</div>`
     : g.rows.map(r=>`
     <div class="drow" draggable="true" data-id="${r.id}">${r.c.img?`<img src="${r.c.img}" alt="" data-info="${r.id}">`:`<div class="ph" data-info="${r.id}"></div>`}

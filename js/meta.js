@@ -102,14 +102,18 @@ function renderDecks(key=deckSortKey){
     const arrow=Math.abs(diff)<.05?'':diff>0?`<span class="trend-up">▲${diff.toFixed(1)}</span>`:`<span class="trend-down">▼${(-diff).toFixed(1)}</span>`;
     const img=cardImg(d.cover);
     const val=key==='op_score'?`OP ${d.op_score}`:key==='rank_1'?`冠軍 ${d.rank_1}`:`${d.meta_share.toFixed(1)}%`;
-    return `<button class="dtile" type="button" data-i="${d._i}" style="animation-delay:${Math.min(r,30)*25}ms">
-      <span class="dart" ${img?`style="background-image:url('${img}')"`:''}></span>
-      <span class="drank ${r<3?'r'+(r+1):''}">#${r+1}</span><span class="dval">${val}</span>
-      <span class="dtname">${esc(d.name)}</span>
-      <span class="dmeta">入賞 ${d.entries} 副・冠軍 ${d.rank_1}${arrow?'・'+arrow:''}</span>
-    </button>`;}).join('')+(libGroup[OTHER.name]?.length?`<button class="dtile dother" type="button" data-other="1" style="animation-delay:${Math.min(list.length,30)*25}ms">
-      <span class="dart"></span><span class="drank">＋</span><span class="dval">${libGroup[OTHER.name].length} 副</span>
-      <span class="dtname">其他</span><span class="dmeta">不屬於上面任何一種的入賞牌組</span></button>`:'');
+    const TY=window.DECKTYPES||{}, NM={無:'無色'};
+    return `<article class="dtile" tabindex="0" data-i="${d._i}" aria-label="${esc(d.name)} 牌組" style="animation-delay:${Math.min(r,30)*25}ms">
+      <div class="dcover"><span class="dart" ${img?`style="background-image:url('${img}')"`:''}></span>
+        <span class="drank ${r<3?'r'+(r+1):''}">#${r+1}</span><span class="dval">${val}</span></div>
+      <div class="dbody"><h3 class="dtname">${esc(d.name)}</h3>
+        <div class="rectypes">${(TY[d.name]||[]).slice(0,4).map(t=>`<span>${NM[t]||t}</span>`).join('')}</div>
+        <p class="dmeta">使用率 ${d.meta_share.toFixed(1)}%，本週入賞 ${d.entries} 次・冠軍 ${d.rank_1}${arrow?'・'+arrow:''}</p>
+        <div class="recbtns"><button class="btn" type="button" data-open>看牌組</button><button class="btn on" type="button" data-build="${d._i}">帶入組牌</button></div></div>
+    </article>`;}).join('')+(libGroup[OTHER.name]?.length?`<article class="dtile dother" tabindex="0" data-other="1" style="animation-delay:${Math.min(list.length,30)*25}ms">
+      <div class="dcover"><span class="dart"></span><span class="drank">＋</span><span class="dval">${libGroup[OTHER.name].length} 副</span></div>
+      <div class="dbody"><h3 class="dtname">其他</h3><p class="dmeta">不屬於上面任何一種的入賞牌組</p>
+        <div class="recbtns"><button class="btn" type="button" data-open>看牌組</button></div></div></article>`:'');
   fillLastRow();
 }
 // 牌組類型數量會變，最後一列常常不滿：把最後一格拉寬補滿那一列，畫面不留空白
@@ -130,7 +134,11 @@ document.getElementById('deckSort').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#deckSort button').forEach(x=>x.classList.toggle('on',x===b)); renderDecks(b.dataset.k);
 });
-deckGrid.addEventListener('click',e=>{const b=e.target.closest('.dtile'); if(b) openDeck(b.dataset.other?OTHER:D.decks[+b.dataset.i]);});
+deckGrid.addEventListener('click',e=>{
+  const bd=e.target.closest('[data-build]'); if(bd){ buildFromMeta(D.decks[+bd.dataset.build]); return; }
+  const b=e.target.closest('.dtile'); if(b) openDeck(b.dataset.other?OTHER:D.decks[+b.dataset.i]);});
+// 卡片是 article（裡面有按鈕，不能整張做成 button），鍵盤 Enter／空白鍵一樣能打開
+deckGrid.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('dtile')){ e.preventDefault(); e.target.click(); } });
 
 // 平均化牌組：使用率過半的卡，張數取平均張數四捨五入（統計推算，不是某位玩家的實際牌表）
 function avgList(d){

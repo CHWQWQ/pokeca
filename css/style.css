@@ -202,21 +202,23 @@
 
   /* ===== 牌組環境：卡圖磚塊（點進去看牌組） ===== */
   .dtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
-  .dtile{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#15151b;padding:0;cursor:pointer;color:#fff;text-align:left;font:inherit;
-    isolation:isolate;animation:tileIn .45s both;transition:border-color .25s,translate .25s,box-shadow .25s}
+  .dtile{position:relative;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#1c1c23;cursor:pointer;color:#fff;text-align:left;
+    animation:tileIn .45s both;transition:border-color .25s,translate .25s,box-shadow .25s}
   @keyframes tileIn{from{opacity:0;translate:0 12px}}
-  .dart{position:absolute;inset:0;z-index:-2;background:#22222a 50% 21%/126% auto no-repeat;transition:transform .5s ease,filter .3s}
-  .dtile::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(14,14,18,.92) 0%,rgba(14,14,18,.45) 45%,rgba(14,14,18,.1) 75%),linear-gradient(0deg,rgba(10,10,14,.95) 0%,transparent 55%)}
+  .dtile .dcover{position:relative;height:150px;overflow:hidden;background:#22222a}
+  .dart{position:absolute;inset:0;background:#22222a center 22%/cover no-repeat;transition:transform .5s ease}
+  .dtile .dcover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,#1c1c23)}
   .dtile:hover,.dtile:focus-visible{border-color:#4b44a8;translate:0 -4px;box-shadow:0 16px 34px rgba(0,0,0,.5)}
   .dtile:hover .dart{transform:scale(1.06)}
   .dtile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .dtile .dtname{position:absolute;left:20px;right:20px;bottom:44px;font-size:clamp(19px,1.6vw,24px);font-weight:900;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-  .dmeta{position:absolute;left:20px;bottom:18px;font-size:13px;color:#c4c4d0;font-weight:600}
-  .drank{position:absolute;left:14px;top:14px;min-width:38px;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,.6);font-weight:900;font-size:14px;text-align:center;backdrop-filter:blur(4px)}
+  .dtile .dbody{padding:4px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .dtile .dtname{font-size:var(--fs-title);font-weight:900;line-height:1.3}
+  .dmeta{font-size:var(--fs-sm);color:#c4c4d0;margin:0;flex:1}
+  .drank{position:absolute;left:12px;top:12px;z-index:1;min-width:38px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);font-weight:900;font-size:var(--fs-xs);text-align:center;backdrop-filter:blur(4px)}
   .drank.r1{background:linear-gradient(135deg,#f5b041,#e0742a);color:#1b1205}
   .drank.r2{background:linear-gradient(135deg,#d9dde5,#9aa3b2);color:#15171c}
   .drank.r3{background:linear-gradient(135deg,#d99a6c,#9c5d34);color:#1b0f06}
-  .dval{position:absolute;right:14px;top:12px;font-size:20px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+  .dval{position:absolute;right:12px;top:10px;z-index:1;font-size:18px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.85)}
 
   /* 牌組頁：返回鍵 + 麵包屑 + 平均化牌組 */
   .dvhead{display:flex;align-items:center;gap:14px;padding:18px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -267,8 +269,8 @@
   .lbtns .btn{flex:1;margin:0;padding:8px 10px;font-size:14px}
   .libmore{text-align:center;margin-top:16px}
   #libMore[hidden]{display:none}
-  .dtile.fill{aspect-ratio:auto}   /* 最後一列不滿時，最後一格拉寬補滿（高度由 JS 對齊其他格） */
   .dother .dart{background:radial-gradient(circle at 30% 30%,#4b3d8f,#1a1730 70%)}
+  .dother .dcover .drank{font-size:18px}
   /* 完整卡表視窗 */
   dialog:has(.libdlg){max-width:960px;width:calc(100vw - 32px)}
   dialog[open]:has(.libdlg){display:flex;flex-direction:column;max-height:calc(100dvh - 32px);overflow:hidden}
@@ -1145,14 +1147,14 @@
 .dview button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:4px 12px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s}
 .dview button.on{background:#3b3486;color:#fff}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;margin-bottom:4px}
-.dtile{position:relative;display:block;padding:0;aspect-ratio:63/88}
-.dtile img,.dtile .ph{width:100%;height:100%;object-fit:cover;object-position:50% 0;border-radius:5px;display:block}
-.dtile .ph{font-size:10px;padding:3px;overflow:hidden;color:#ccc}
-.dtile .cnt{position:absolute;right:2px;bottom:2px;background:rgba(10,10,16,.85);color:#fff;font-size:12px;padding:0 5px;border-radius:6px;pointer-events:none}
-.dtile .tq{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:2px;opacity:0;transition:opacity .15s}
-.dtile:hover .tq,.dtile:focus-within .tq{opacity:1}
-.dtile:hover .cnt{opacity:0}
-.dtile .tq button{width:22px;height:22px;border-radius:6px;border:0;background:rgba(20,20,28,.9);color:#fff;font-weight:900;cursor:pointer}
+.dgtile{position:relative;display:block;padding:0;aspect-ratio:63/88}
+.dgtile img,.dgtile .ph{width:100%;height:100%;object-fit:cover;object-position:50% 0;border-radius:5px;display:block}
+.dgtile .ph{font-size:10px;padding:3px;overflow:hidden;color:#ccc}
+.dgtile .cnt{position:absolute;right:2px;bottom:2px;background:rgba(10,10,16,.85);color:#fff;font-size:12px;padding:0 5px;border-radius:6px;pointer-events:none}
+.dgtile .tq{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:2px;opacity:0;transition:opacity .15s}
+.dgtile:hover .tq,.dgtile:focus-within .tq{opacity:1}
+.dgtile:hover .cnt{opacity:0}
+.dgtile .tq button{width:22px;height:22px;border-radius:6px;border:0;background:rgba(20,20,28,.9);color:#fff;font-weight:900;cursor:pointer}
 .dprice{margin:0}
 .total{align-items:center}
 .deckbox .dacts{flex-wrap:wrap;gap:4px}
