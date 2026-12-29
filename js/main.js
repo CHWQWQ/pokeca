@@ -207,11 +207,11 @@ async function openCard(id,extra=''){
 // 跟日版換算價取較高者。從卡拍拍成交價（tools 填寫表裡 18 張）歸納：①一般版價格幾乎由「有沒有熱門牌組在用」決定
 // （喵喵ex NT$152、沒人用的超夢ex NT$5）②高稀有版（SAR 等）台灣價跟日版行情接近 ③快退標（H）、牌組附的重印卡便宜。
 // TW_BASE：熱度普通時各種卡的價格；熱度來自 js/data/usage.js（tools/build_usage.py 產生）
-const TW_BASE={megaEx:180, ex:110, v:40, ace:60, supporter:70, item:30, special:28, basic:3, mon:9};
+const TW_BASE={megaEx:180, ex:110, v:40, ace:180, supporter:70, item:30, special:28, basic:3, mon:9};
 const TW_REG={J:1.2, I:1, H:0.3};          // 其他更舊的標記（已經不能在標準賽用）×0.2
 // 熱度倍率＝min＋max×(1−e^(−熱度÷k))：熱度 0→約 0.04 倍、5→0.5、10→0.8、20 以上→1.0～1.2（飽和，不會無限漲）
 const TW_K={min:0.04, max:1.2, k:10};
-const TW_DECK=0.3;   // 牌組／組合附的重印卡（初階牌組、戰術牌組…），供應量大，比較便宜
+const TW_DECK=0.3;   // 牌組／組合附的重印卡（初階牌組、戰術牌組…），供應量大，比較便宜；ACE SPEC 例外（不公印章挑戰牌組版仍要 NT$226）
 const TW_SECRET=2;   // 卡號超過系列總數的高稀有版（SR／SAR／UR…），至少是一般版的 2 倍
 const TW_PRINT=3;    // 一般版重印超過 3 次的卡 ×√(3÷次數)：吉雉雞ex 重印 8 次，很多人用卻只要 NT$14
 // 卡圖有女角的卡比較搶手：卡名含這些人物（女性訓練家的支援者卡、「莉莉艾的」這類訓練家寶可夢）估價再 ×TW_GIRL。
@@ -230,7 +230,7 @@ function twFloor(c){
   const prod=(DB&&c.prod!=null?DB.products[c.prod]?.[1]:c.products?.[0])||'';
   const [no,of]=String(c.collector_number||'').split('/').map(Number);
   return base*(TW_K.min+TW_K.max*(1-Math.exp(-heat/TW_K.k)))*(TW_REG[c.regulation]??0.2)*(isGirl(n)?TW_GIRL:1)
-    *(/牌組|組合|BOX|Camp|Journey/i.test(prod)?TW_DECK:1)*(no>of?TW_SECRET:1)
+    *(/牌組|組合|BOX|Camp|Journey/i.test(prod)&&!isAce(c)?TW_DECK:1)*(no>of?TW_SECRET:1)
     *Math.min(1,Math.sqrt(TW_PRINT/(window.CARD_PRINTS?.[n.replace(/[<>【】]/g,'')]||1)));
 }
 // 單張卡的台幣價，依序找：這張的台版價（手動填，直接採用）→ 這張的歐元行情 × 匯率
