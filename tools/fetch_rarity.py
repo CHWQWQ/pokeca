@@ -6,6 +6,7 @@
 輸出：js/data/rarity.js → window.CARD_RARITY={卡片ID:"RR"}
 """
 import json, os, sys, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PCACHE = os.path.join(ROOT, 'tools', 'cache', 'tcgdex_prices.json')
@@ -13,6 +14,7 @@ CACHE = os.path.join(ROOT, 'tools', 'cache', 'tcgdex_rarity.json')
 OUT = os.path.join(ROOT, 'js', 'data', 'rarity.js')
 API = 'https://api.tcgdex.net/v2'
 DELAY = 0.35
+WORKERS = 6
 UA = {'User-Agent': 'pokeca-school-project/1.0'}
 # TCGdex 的英文稀有度 → 卡面上的代號
 CODE = {
@@ -57,13 +59,18 @@ def main():
             lang = 'zh-tw' if no in pc['sets'].get(f'zh-tw/{setc}', []) else 'ja'
             todo.append((cid, lang, e['t']))
         print(f'要抓 {len(todo)} 張（快取已有 {len(cache)} 張）', flush=True)
-        for i, (cid, lang, tid) in enumerate(todo, 1):
+        # TCGdex 現在一次回應要 3 秒左右，同時開 WORKERS 條連線；整體約每秒 2 次，比抓價格時（每秒 3 次）還慢
+        def one(job):
+            cid, lang, tid = job
             d = get(f'{API}/{lang}/cards/{tid}') or {}
-            cache[cid] = d.get('rarity') or ''
-            if i % 100 == 0 or i == len(todo):
-                json.dump(cache, open(CACHE, 'w', encoding='utf-8'), ensure_ascii=False)
-                print(f'{i}/{len(todo)}', flush=True)
             time.sleep(DELAY)
+            return cid, d.get('rarity') or ''
+        with ThreadPoolExecutor(WORKERS) as ex:
+            for i, (cid, r) in enumerate(ex.map(one, todo), 1):
+                cache[cid] = r
+                if i % 100 == 0 or i == len(todo):
+                    json.dump(cache, open(CACHE, 'w', encoding='utf-8'), ensure_ascii=False)
+                    print(f'{i}/{len(todo)}', flush=True)
 
     out, unknown = {}, set()
     for cid, r in cache.items():

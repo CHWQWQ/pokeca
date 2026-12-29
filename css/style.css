@@ -1170,3 +1170,7 @@
 .dprice .pall button{flex:1;padding:5px 8px;border-radius:8px;border:1px solid #2e2a55;background:#24204a;color:#ddd;font:inherit;font-size:12px;cursor:pointer;transition:background .15s}
 .dprice .pall button:hover{background:#3b3486;color:#fff}
 .dprice .pstd{flex-basis:100%;color:var(--muted);font-size:11px}
+/* 組牌區：畫面矮時只讓卡片清單縮短、其他區塊不被擠壓，按鈕不會跑出框外 */
+.deckbox>*{flex-shrink:0}
+.deckbox>.dlist{flex:1 1 auto;min-height:140px}
+.deckbox{overflow:auto}

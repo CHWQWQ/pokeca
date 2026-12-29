@@ -107,9 +107,11 @@ document.getElementById('dName').addEventListener('input',e=>{cur.name=e.target.
 // 儲存 / 讀取 / 刪除 / 匯出
 function renderSaved(){
   const all=loadAll(), sel=document.getElementById('dSaved');
-  sel.innerHTML=`<option value="">已儲存的牌組（${all.length}）</option>`+all.map(d=>`<option value="${d.id}" ${d.id===cur.id?'selected':''}>${esc(d.name)}（${Object.values(d.cards).reduce((a,b)=>a+b,0)} 張）</option>`).join('');
+  // 「開新牌組」放在下拉選單第一項（原本的「新牌組」按鈕拿掉，避免窄畫面被擠成直排）
+  sel.innerHTML=`<option value="">已儲存的牌組（${all.length}）</option><option value="new">＋ 開新的空牌組</option>`+all.map(d=>`<option value="${d.id}" ${d.id===cur.id?'selected':''}>${esc(d.name)}（${Object.values(d.cards).reduce((a,b)=>a+b,0)} 張）</option>`).join('');
 }
 document.getElementById('dSaved').addEventListener('change',e=>{
+  if(e.target.value==='new'){ newDeck(); renderSaved(); return; }
   const d=loadAll().find(x=>String(x.id)===e.target.value); if(!d) return;
   cur=JSON.parse(JSON.stringify(d)); changed(); toast(`已讀取「${d.name}」`);
 });
@@ -119,10 +121,10 @@ document.getElementById('dSave').addEventListener('click',()=>{
   const i=all.findIndex(x=>x.id===cur.id); if(i>=0) all[i]=JSON.parse(JSON.stringify(cur)); else all.push(JSON.parse(JSON.stringify(cur)));
   saveAll(all); persist(); renderSaved(); toast(`已儲存「${cur.name}」`);
 });
-document.getElementById('dNew').addEventListener('click',()=>{
+function newDeck(){
   if(total()&&!confirm('開新牌組會清空目前的組牌區（已儲存的牌組不受影響），要繼續嗎？')) return;
-  cur={id:null,name:'我的牌組',cards:{}}; changed();
-});
+  cur={id:null,name:'我的牌組',cards:{}}; changed(); toast('已開一副新的空牌組');
+}
 document.getElementById('dClear').addEventListener('click',()=>{
   if(!total()) return; if(!confirm('要清空這副牌組的所有卡片嗎？')) return; cur.cards={}; changed();
 });

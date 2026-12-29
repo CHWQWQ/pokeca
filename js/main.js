@@ -45,6 +45,11 @@ const DB=window.CARDDB;
 const CAT_ORDER={'寶可夢':0,'訓練家':1,'能量':2};
 const clean=n=>String(n??'').replace(/[<>]/g,'');
 const SUBS=['','物品卡','寶可夢道具','支援者卡','競技場卡','基本能量卡','特殊能量卡'];
+// 稀有度：js/data/rarity.js（tools/fetch_rarity.py 從 TCGdex 抓，只有 H/I/J 且 TCGdex 有收錄的卡）；特典卡沒資料時當 PR
+const RAR_NAMES={C:'普通',U:'非普通',R:'稀有',RR:'雙稀有（ex 等）',RRR:'三稀有',AR:'插畫稀有',SR:'超稀有',SAR:'特別插畫稀有',
+  UR:'極稀有（金卡）',MUR:'超級極稀有',ACE:'ACE SPEC',S:'異色',SSR:'異色超稀有',CHR:'角色稀有',CSR:'角色超稀有',PR:'特典卡','':'沒有稀有度資料'};
+const rarOf=c=>window.CARD_RARITY?.[c.base??c.id]||(/-P$/.test(c.collector_number||'')?'PR':'');
+const RAR_LIST=window.CARD_RARITY?Object.keys(RAR_NAMES).filter(k=>k===''||k==='PR'||Object.values(CARD_RARITY).includes(k)).map(k=>[k,RAR_NAMES[k]]):[];
 const STAGES=['','基礎','1階進化','2階進化','其他'];
 const TYPES=['草','火','水','雷','超','鬥','惡','鋼','龍','妖','無'];
 const typeName=t=>t==='無'?'無色':t;
@@ -83,7 +88,7 @@ const subOf=c=>c.category==='寶可夢'?(c.stage||'寶可夢'):(c.subcategory||c
 // ===== 篩選列：卡牌資料庫和組牌卡池共用 =====
 const CAT_TABS=[['all','全部'],['mon','寶可夢'],['tr','訓練家'],['1','物品'],['2','寶可夢道具'],['3','支援者'],['4','場地'],['en','能量']];
 function cardFilter(host,onChange){
-  const st={q:'',prod:'',cat:'all',types:new Set(),stage:'',hpMin:0,hpMax:999,ability:false,prize:'',regs:new Set(),sort:'new'};
+  const st={q:'',prod:'',cat:'all',types:new Set(),stage:'',hpMin:0,hpMax:999,ability:false,prize:'',regs:new Set(),rars:new Set(),sort:'new'};
   const gens={}; (DB?DB.products:[]).forEach((p,i)=>(gens[p[2]]=gens[p[2]]||[]).push([i,p]));
   const prodOpts=['M','SV','S','SM'].filter(g=>gens[g]).map(g=>`<optgroup label="${GEN[g]}"><option value="g:${g}">${GEN[g]} 全部</option>`+
     gens[g].slice().reverse().map(([i,p])=>`<option value="${i}">${esc(p[0])}　${esc(p[1])}</option>`).join('')+'</optgroup>').join('');
@@ -101,14 +106,16 @@ function cardFilter(host,onChange){
       <label class="chk"><input data-f="ability" type="checkbox">有特性</label>
       <select data-f="prize" aria-label="獎賞卡"><option value="">全部獎賞</option><option value="1">一般（1 獎）</option><option value="2">兩獎</option><option value="3">三獎</option></select>
     </div>
-    <div class="frow"><span class="flab">標記</span><span class="chips">${'ABCDEFGHIJ'.split('').map(r=>`<label class="rchip"><input type="checkbox" data-reg="${r}">${r}</label>`).join('')}</span></div>`;
+    <div class="frow"><span class="flab">標記</span><span class="chips">${'ABCDEFGHIJ'.split('').map(r=>`<label class="rchip"><input type="checkbox" data-reg="${r}">${r}</label>`).join('')}</span></div>
+    ${RAR_LIST.length?`<div class="frow"><span class="flab">稀有度</span><span class="chips">${RAR_LIST.map(([k,t])=>`<label class="rchip" title="${t}"><input type="checkbox" data-rar="${k}">${k||'其他'}</label>`).join('')}</span></div>`:''}`;
   // 卡牌資料庫右側欄：「清除篩選」移到種類那一列，和「全部」排同一行
   if(host.closest('.dbside')) host.querySelector('.frow.tabs').prepend(host.querySelector('[data-f=reset]'));
   const $=s=>host.querySelector(s); let t;
   const fire=(now)=>{clearTimeout(t); t=setTimeout(onChange,now?0:150);};
   host.addEventListener('input',e=>{
-    const f=e.target.dataset.f, r=e.target.dataset.reg;
+    const f=e.target.dataset.f, r=e.target.dataset.reg, ra=e.target.dataset.rar;
     if(r){ e.target.checked?st.regs.add(r):st.regs.delete(r); return fire(1); }
+    if(ra!=null){ e.target.checked?st.rars.add(ra):st.rars.delete(ra); return fire(1); }
     if(!f) return;
     if(f==='ability') st.ability=e.target.checked;
     else if(f==='hpMin'||f==='hpMax') st[f]=e.target.value===''?(f==='hpMin'?0:999):+e.target.value;
@@ -123,7 +130,7 @@ function cardFilter(host,onChange){
   });
   const api={st,
     setQ(q){ st.q=q; $('[data-f=q]').value=q; onChange(); },
-    reset(){ Object.assign(st,{q:'',prod:'',cat:'all',stage:'',hpMin:0,hpMax:999,ability:false,prize:'',sort:st.sort}); st.types.clear(); st.regs.clear();
+    reset(){ Object.assign(st,{q:'',prod:'',cat:'all',stage:'',hpMin:0,hpMax:999,ability:false,prize:'',sort:st.sort}); st.types.clear(); st.regs.clear(); st.rars.clear();
       host.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false); host.querySelectorAll('.tchip').forEach(x=>x.classList.remove('on'));
       host.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x.dataset.cat==='all')); $('.mon').hidden=true;
       ['q','prod','stage','prize'].forEach(k=>$(`[data-f=${k}]`).value=''); $('[data-f=hpMin]').value=0; $('[data-f=hpMax]').value=999; onChange(); },
@@ -143,6 +150,7 @@ function cardFilter(host,onChange){
           if(st.prize&&c.prize!==+st.prize) return false;
         }
         if(st.regs.size&&!st.regs.has(c.regulation)) return false;
+        if(st.rars.size&&!st.rars.has(rarOf(c))) return false;
         return true;
       });
       const s=st.sort;
@@ -193,7 +201,7 @@ async function openCard(id,extra=''){
     <div><h3>${esc(c.name)}</h3>
       <table>${row('分類',[c.category,c.cat?SUBS[c.cat]:c.stage].filter(Boolean).join(' · '))}${row('HP',c.hp||'')}${row('屬性',c.types)}
       ${c.cat===0&&c.prize>1?row('獎賞卡',`被擊倒時對手拿 ${c.prize} 張`):''}${row('弱點',tv(d.weakness))}${row('抵抗力',tv(d.resistance))}${row('撤退',d.retreat_cost)}
-      ${row('標記',c.regulation)}${row('卡號',c.collector_number)}${row('收錄',d.products||c.products)}${row('繪師',d.illustrators)}
+      ${row('標記',c.regulation)}${rarOf(c)?row('稀有度',`${rarOf(c)}（${RAR_NAMES[rarOf(c)]||''}）`):''}${row('卡號',c.collector_number)}${row('收錄',d.products||c.products)}${row('繪師',d.illustrators)}
       ${d.pokedex_no?row('圖鑑',`No.${d.pokedex_no} ${d.species||''}　${d.height_m?d.height_m+' m':''} ${d.weight_kg?d.weight_kg+' kg':''}`):''}${isAce(c)?row('規則','ACE SPEC（整副牌組只能放 1 張）'):''}${splitNote(c)?row('兩張一組',splitNote(c)):''}${price}${extra}</table>
       ${sk}
     </div></div>${cardNavHtml(id)}<button onclick="dlg.close()">關閉</button>`;
