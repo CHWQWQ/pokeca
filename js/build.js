@@ -136,6 +136,42 @@ document.getElementById('dDelete').addEventListener('click',()=>{
   saveAll(loadAll().filter(x=>x.id!==cur.id)); cur.id=null; persist(); renderSaved(); toast('已刪除');
 });
 const expDlg=document.getElementById('expDlg');
+// 匯出圖片：用 canvas 把每張卡的圖排成格子，右下角標張數，存成 PNG
+// 卡圖都放在自己網站（同一個來源），canvas 不會被「污染」，才能 toDataURL／toBlob
+document.getElementById('dPng').addEventListener('click',async()=>{
+  const ORDER=['寶可夢','訓練家','能量'];
+  const rows=Object.entries(cur.cards).map(([id,k])=>({c:byId[id],k})).filter(r=>r.c&&r.k>0)
+    .sort((a,b)=>ORDER.indexOf(a.c.category)-ORDER.indexOf(b.c.category));
+  if(!rows.length) return toast('牌組是空的');
+  const btn=document.getElementById('dPng'); btn.disabled=true; toast('正在產生圖片…');
+  const COLS=Math.min(10,Math.max(5,Math.ceil(Math.sqrt(rows.length*1.6)))), W=180, H=252, G=10, P=28, TOP=118, BOT=40;
+  const cv=document.createElement('canvas'); cv.width=P*2+COLS*W+(COLS-1)*G; cv.height=TOP+Math.ceil(rows.length/COLS)*(H+G)-G+BOT+P;
+  const x=cv.getContext('2d'), font=s=>`700 ${s}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  x.fillStyle='#14141a'; x.fillRect(0,0,cv.width,cv.height);
+  x.fillStyle='#fff'; x.font=font(34); x.textBaseline='alphabetic'; x.fillText(cur.name||'我的牌組',P,P+38);
+  const cnt=(cat)=>rows.filter(r=>r.c.category===cat).reduce((a,r)=>a+r.k,0);
+  const pr=window.PRICES&&typeof deckPrice==='function'?deckPrice(Object.entries(cur.cards).map(([id,k])=>({id:+id,name:byId[id]?.name,n:k})),true):null;
+  x.fillStyle='#a8a8b8'; x.font=font(18);
+  x.fillText(`${total()} 張　寶可夢 ${cnt('寶可夢')}・訓練家 ${cnt('訓練家')}・能量 ${cnt('能量')}${pr?.twd?`　估價約 NT$${pr.twd.toLocaleString()}`:''}`,P,P+68);
+  const load=src=>new Promise(r=>{ const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; });
+  const imgs=await Promise.all(rows.map(r=>load(r.c.img)));
+  const rr=(X,Y,w,h,rad)=>{ x.beginPath(); x.roundRect(X,Y,w,h,rad); };
+  rows.forEach((r,i)=>{
+    const X=P+(i%COLS)*(W+G), Y=TOP+Math.floor(i/COLS)*(H+G);
+    x.save(); rr(X,Y,W,H,10); x.clip();
+    if(imgs[i]) x.drawImage(imgs[i],X,Y,W,H); else { x.fillStyle='#2a2a35'; x.fillRect(X,Y,W,H); x.fillStyle='#ddd'; x.font=font(16); x.fillText(r.c.name,X+10,Y+30); }
+    x.restore();
+    // 張數徽章
+    x.fillStyle='rgba(20,20,26,.88)'; rr(X+W-50,Y+H-42,42,34,10); x.fill();
+    x.fillStyle='#fff'; x.font=font(22); x.textAlign='center'; x.fillText('×'+r.k,X+W-29,Y+H-17); x.textAlign='left';
+  });
+  x.fillStyle='#6c6c7c'; x.font=font(14);
+  x.fillText(`卡牌圖鑑・非官方粉絲介紹頁（個人學習、非商業用途）　${new Date().toLocaleDateString('zh-TW')}`,P,cv.height-P+6);
+  cv.toBlob(b=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`${(cur.name||'牌組').replace(/[\\/:*?"<>|]/g,'_')}.png`;
+    a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); btn.disabled=false; toast('已匯出圖片');
+  },'image/png');
+});
 document.getElementById('dExport').addEventListener('click',()=>{
   const rows=Object.entries(cur.cards).map(([id,k])=>({c:byId[id],k})).filter(r=>r.c);
   const txt=[`${cur.name}（${total()} 張）`,...['寶可夢','訓練家','能量'].flatMap(cat=>{
