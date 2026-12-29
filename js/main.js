@@ -203,21 +203,31 @@ async function openCard(id,extra=''){
   playSound('flip');
   if(!dlg.open) dlg.showModal();
 }
-// 單張卡的台幣價，依序找：這張的台版價（手動填）→ 這張的歐元行情 × 匯率
-// → 同名卡的台版價 → 同名卡最便宜的歐元行情（重印卡、牌組附的卡大多查不到自己的價格，用同名卡估）
+// 台灣行情底價（NT$）：歐洲日版普通卡常常一張不到 NT$5，但台灣實際買卡很少低於這些價格。
+// 數字參考卡拍拍成交價（例如超級路卡利歐Zex 約 NT$152、普通寶可夢約 NT$1～5）粗估，可自行調整。
+const TW_FLOOR={megaEx:160, ex:150, v:60, ace:100, supporter:30, item:18, special:20, basic:3, mon:10};
+function twFloor(c){
+  if(!c) return 0; const n=c.name||'';
+  if(c.cat===0) return /ex$/i.test(n)?(/^(<.*?>)?超級/.test(n)?TW_FLOOR.megaEx:TW_FLOOR.ex):/(V|VSTAR|VMAX)$/.test(n)?TW_FLOOR.v:TW_FLOOR.mon;
+  if(isAce(c)) return TW_FLOOR.ace;
+  return c.cat===3?TW_FLOOR.supporter:c.cat===5?TW_FLOOR.basic:c.cat===6?TW_FLOOR.special:TW_FLOOR.item;
+}
+// 單張卡的台幣價，依序找：這張的台版價（手動填，直接採用）→ 這張的歐元行情 × 匯率
+// → 同名卡的台版價 → 同名卡最便宜的歐元行情；最後再跟台灣行情底價取較高者
 function cardTWD(c){
   const P=window.PRICES; if(!P||!c) return null;
-  const k=String(c.name??'').replace(/[<>【】]/g,''), twd=e=>Math.max(1,Math.round(e*P.meta.twd_rate));
+  const k=String(c.name??'').replace(/[<>【】]/g,''), R=P.meta.twd_rate;
   const tw=P.tw?.[c.id]??P.tw?.[c.base]; if(tw) return {v:tw, tw:true};
-  const eur=P.p[c.id]??P.p[c.base]; if(eur) return {v:twd(eur), tw:false};
-  if(P.twn?.[k]) return {v:P.twn[k], tw:false};
-  return P.n?.[k]?{v:twd(P.n[k]), tw:false}:null;
+  const eur=P.p[c.id]??P.p[c.base], est=eur?eur*R:P.twn?.[k]??(P.n?.[k]?P.n[k]*R:0);
+  const v=Math.round(Math.max(est,twFloor(c))); return v?{v, tw:false}:null;
 }
-// 整副牌估價：每張卡用「同名卡最便宜的版本」計算，同名卡有台版價就用台版價；查不到價格的張數另外列出
+// 整副牌估價：每張卡用「同名卡最便宜的版本」計算（同名卡有台版價就用台版價），再套台灣行情底價
 function deckPrice(list){
   const P=window.PRICES; if(!P) return null; let twd=0, miss=0;
   list.forEach(({id,name,n})=>{ const k=String(name??'').replace(/[<>【】]/g,'');
-    const eur=P.n?.[k]??P.p[id], v=P.twn?.[k]??P.tw?.[id]??(eur?eur*P.meta.twd_rate:0);
+    const c=byId[id]||POOL.find(x=>x.name===name)||POOL.find(x=>x.name.replace(/[<>【】]/g,'')===k);
+    const eur=P.n?.[k]??P.p[id], est=P.twn?.[k]??P.tw?.[id]??(eur?eur*P.meta.twd_rate:0);
+    const v=P.twn?.[k]??P.tw?.[id]??Math.max(est,twFloor(c));
     if(v) twd+=v*n; else miss+=n; });
   return {twd:Math.round(twd), miss};
 }
