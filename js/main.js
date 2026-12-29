@@ -96,7 +96,6 @@ function cardFilter(host,onChange){
       <input class="search" data-f="q" type="search" placeholder="搜尋卡名或卡號…">
       <select data-f="prod" aria-label="卡包系列"><option value="">全部卡包系列</option>${prodOpts}</select>
       <select data-f="sort" aria-label="排序"><option value="new">新卡在前</option><option value="old">舊卡在前</option><option value="hp">HP 高到低</option>${window.PRICES?'<option value="pd">價格高到低</option><option value="pa">價格低到高</option>':''}<option value="name">卡名</option></select>
-      ${RAR_LIST.length?`<select data-f="rar" data-multi aria-label="稀有度"><option value="">全部稀有度</option>${RAR_LIST.map(([k,t])=>`<option value="${k||'-'}">${k?k+'　'+t:t}</option>`).join('')}</select>`:''}
       <button class="btn" data-f="reset" type="button">清除篩選</button>
     </div>
     <div class="frow tabs">${CAT_TABS.map(([v,t])=>`<button class="btn ${v==='all'?'on':''}" data-cat="${v}" type="button">${t}</button>`).join('')}</div>
@@ -107,7 +106,8 @@ function cardFilter(host,onChange){
       <label class="chk"><input data-f="ability" type="checkbox">有特性</label>
       <select data-f="prize" aria-label="獎賞卡"><option value="">全部獎賞</option><option value="1">一般（1 獎）</option><option value="2">兩獎</option><option value="3">三獎</option></select>
     </div>
-    <div class="frow"><span class="flab">標記</span><span class="chips">${'ABCDEFGHIJ'.split('').map(r=>`<label class="rchip"><input type="checkbox" data-reg="${r}">${r}</label>`).join('')}</span></div>`;
+    <div class="frow"><span class="flab">標記</span><span class="chips">${'ABCDEFGHIJ'.split('').map(r=>`<label class="rchip"><input type="checkbox" data-reg="${r}">${r}</label>`).join('')}</span></div>
+    ${RAR_LIST.length?`<div class="frow"><span class="flab">稀有度</span><span class="chips">${RAR_LIST.map(([k,t])=>`<label class="rchip" title="${t}"><input type="checkbox" data-rar="${k||'-'}">${k||'其他'}</label>`).join('')}</span></div>`:''}`;
   // 卡牌資料庫右側欄：「清除篩選」移到種類那一列，和「全部」排同一行
   if(host.closest('.dbside')) host.querySelector('.frow.tabs').prepend(host.querySelector('[data-f=reset]'));
   const $=s=>host.querySelector(s); let t;
@@ -115,9 +115,9 @@ function cardFilter(host,onChange){
   host.addEventListener('input',e=>{
     const f=e.target.dataset.f, r=e.target.dataset.reg;
     if(r){ e.target.checked?st.regs.add(r):st.regs.delete(r); return fire(1); }
+    const ra=e.target.dataset.rar; // 稀有度（可複選，跟標記一樣）；「其他」＝沒有稀有度資料
+    if(ra){ const k=ra==='-'?'':ra; e.target.checked?st.rars.add(k):st.rars.delete(k); return fire(1); }
     if(!f) return;
-    if(f==='rar'){ // 可複選：自己畫的清單把勾選的值放在 data-vals；手機原生選單只能單選，就用 value
-      const v=e.target.dataset.vals??e.target.value; st.rars=new Set(v?v.split(',').map(x=>x==='-'?'':x):[]); return fire(1); }
     if(f==='ability') st.ability=e.target.checked;
     else if(f==='hpMin'||f==='hpMax') st[f]=e.target.value===''?(f==='hpMin'?0:999):+e.target.value;
     else st[f]=e.target.value;
@@ -131,10 +131,10 @@ function cardFilter(host,onChange){
   });
   const api={st,
     setQ(q){ st.q=q; $('[data-f=q]').value=q; onChange(); },
-    reset(){ Object.assign(st,{q:'',prod:'',cat:'all',stage:'',hpMin:0,hpMax:999,ability:false,prize:'',sort:st.sort}); st.types.clear(); st.regs.clear(); st.rars.clear(); { const r=$('[data-f=rar]'); if(r){ delete r.dataset.vals; r.options[0].text='全部稀有度'; } }
+    reset(){ Object.assign(st,{q:'',prod:'',cat:'all',stage:'',hpMin:0,hpMax:999,ability:false,prize:'',sort:st.sort}); st.types.clear(); st.regs.clear(); st.rars.clear();
       host.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false); host.querySelectorAll('.tchip').forEach(x=>x.classList.remove('on'));
       host.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x.dataset.cat==='all')); $('.mon').hidden=true;
-      ['q','prod','stage','prize','rar'].forEach(k=>{const el=$(`[data-f=${k}]`); if(el) el.value='';}); $('[data-f=hpMin]').value=0; $('[data-f=hpMax]').value=999; onChange(); },
+      ['q','prod','stage','prize'].forEach(k=>{const el=$(`[data-f=${k}]`); if(el) el.value='';}); $('[data-f=hpMin]').value=0; $('[data-f=hpMax]').value=999; onChange(); },
     apply(list){
       const q=st.q.trim().toLowerCase(), g=st.prod.startsWith('g:')?st.prod.slice(2):'', p=st.prod&&!g?+st.prod:-1, mon=st.cat==='mon';
       const out=list.filter(c=>{
