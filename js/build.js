@@ -26,23 +26,28 @@ poolEl.addEventListener('click',e=>{
 poolEl.addEventListener('contextmenu',e=>{const pc=e.target.closest('.pc'); if(pc){e.preventDefault(); removeCard(+pc.dataset.id);}});
 
 // 同名卡的其他版本（同一個角色、同樣效果，只差稀有度和插畫），依價格由低到高排
+// 標準賽可用的標記（目前 H、I、J）。整副牌都是標準賽卡時，換版本只在標準賽版本裡換，不會換成只能打開放賽的舊版
+const STD=new Set(window.RULES?.rules?.standard_format?.data?.marks||['H','I','J']);
+const isStd=c=>STD.has(c.regulation);
+const deckStd=()=>{ const ids=Object.keys(cur.cards); return ids.length>0&&ids.every(id=>!byId[id]||isStd(byId[id])); };
 let printIdx=null;
-function prints(c){
+function prints(c,std){
   if(!printIdx){ printIdx={}; POOL.forEach(x=>{ if(x.pair) return; (printIdx[x.name]=printIdx[x.name]||[]).push(x); }); }
-  return (printIdx[c.name]||[c]).map(x=>({c:x,v:cardTWD(x)?.v??0})).sort((a,b)=>a.v-b.v||a.c.id-b.c.id);
+  return (printIdx[c.name]||[c]).filter(x=>!std||isStd(x)).map(x=>({c:x,v:cardTWD(x)?.v??0})).sort((a,b)=>a.v-b.v||a.c.id-b.c.id);
 }
 const priceOf=c=>cardTWD(c)?.v??0;
 // 換版本：張數整個搬到另一個版本（同名卡合計張數不變，所以不會違反 4 張規則）
 function swapPrint(id,toId){ if(id===toId) return; const k=cur.cards[id]||0; delete cur.cards[id]; cur.cards[toId]=(cur.cards[toId]||0)+k; }
 function stepPrint(id,dir){
-  const c=byId[id], me=priceOf(c), L=prints(c);
+  const c=byId[id], me=priceOf(c), L=prints(c,deckStd());
   const t=dir<0?[...L].reverse().find(x=>x.v<me):L.find(x=>x.v>me);
   if(t){ swapPrint(id,t.c.id); changed(); toast(`${c.name}：換成 ${t.c.collector_number||''}（NT$${t.v.toLocaleString()}）`); }
 }
 function allPrint(dir){
+  const std=deckStd();   // 換之前先判斷，換完也保持標準賽
   Object.keys(cur.cards).map(Number).forEach(id=>{ const c=byId[id]; if(!c||c.pair) return;
-    const L=prints(c), t=dir<0?L[0]:L.at(-1); if(t) swapPrint(id,t.c.id); });
-  changed(); toast(dir<0?'整副牌都換成最便宜的版本':'整副牌都換成最貴的版本');
+    const L=prints(c,std), t=dir<0?L[0]:L.at(-1); if(t) swapPrint(id,t.c.id); });
+  changed(); toast((dir<0?'整副牌都換成最便宜的版本':'整副牌都換成最貴的版本')+(std?'（限標準賽可用的版本）':''));
 }
 
 // 牌組清單 + 規則檢查
@@ -54,7 +59,7 @@ document.querySelectorAll('#dView [data-v]').forEach(b=>{ b.classList.toggle('on
 // 每列的「換便宜版 ↓ / 換高價版 ↑」：沒有更便宜（更貴）的同名卡時按鈕變灰
 function verBtns(c){
   if(c.pair) return '<span></span>';
-  const L=prints(c), me=priceOf(c), lo=L.some(x=>x.v<me), hi=L.some(x=>x.v>me);
+  const L=prints(c,deckStd()), me=priceOf(c), lo=L.some(x=>x.v<me), hi=L.some(x=>x.v>me);
   return `<div class="pv"><button data-lo="${c.id}" ${lo?'':'disabled'} title="換成更便宜的版本" aria-label="換成更便宜的版本">↓$</button><button data-hi="${c.id}" ${hi?'':'disabled'} title="換成更貴的版本" aria-label="換成更貴的版本">↑$</button></div>`;
 }
 function renderDeck(){
@@ -73,7 +78,7 @@ function renderDeck(){
     if(a!==b) rules.push(['warn',`${c.name}：${SPLIT[id].sides[0]} ${a} 張、${SPLIT[id].sides[1]} ${b} 張，要一${SPLIT[id].sides[0]}一${SPLIT[id].sides[1]}才能使用`]); });
   const pr=total()?deckPrice(Object.entries(cur.cards).map(([id,k])=>({id:+id,name:byId[id]?.name,n:k})),true):null, pEl=document.getElementById('dPrice');
   pEl.hidden=!pr; if(pr) pEl.innerHTML=`<span>整副牌估價</span><b>${deckPriceText(pr)}</b>
-    <span class="pall"><button type="button" data-all="-1" title="每張卡都換成同名卡最便宜的版本">全換便宜版</button><button type="button" data-all="1" title="每張卡都換成同名卡最貴的版本">全換高價版</button></span>`;
+    <span class="pall"><button type="button" data-all="-1" title="每張卡都換成同名卡最便宜的版本">全換便宜版</button><button type="button" data-all="1" title="每張卡都換成同名卡最貴的版本">全換高價版</button></span>${deckStd()?'<small class="pstd">整副都是標準賽卡（H／I／J），只會換成標準賽也能用的版本</small>':''}`;
   // 規則全部通過時收成一行，騰出空間給牌組清單；有問題才逐條列出
   const probs=rules.filter(([ok])=>ok!==true);
   document.getElementById('dRules').innerHTML=probs.length?probs.map(([ok,t])=>`<li class="${ok==='warn'?'warn':'bad'}">${t}</li>`).join('')

@@ -1169,3 +1169,4 @@
 .dprice .pall{flex-basis:100%;display:flex;gap:6px}
 .dprice .pall button{flex:1;padding:5px 8px;border-radius:8px;border:1px solid #2e2a55;background:#24204a;color:#ddd;font:inherit;font-size:12px;cursor:pointer;transition:background .15s}
 .dprice .pall button:hover{background:#3b3486;color:#fff}
+.dprice .pstd{flex-basis:100%;color:var(--muted);font-size:11px}
