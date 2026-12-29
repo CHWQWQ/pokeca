@@ -204,12 +204,21 @@ async function openCard(id,extra=''){
   if(!dlg.open) dlg.showModal();
 }
 // 台灣行情估價（NT$）：歐洲日版行情常常比台灣便宜很多，所以另外用「卡片種類 × 使用熱度 × 標記」估一個台灣價，
-// 跟日版換算價取較高者。依據卡拍拍成交價觀察：越多熱門牌組在用越貴（席藍 NT$172、喵喵ex NT$152），
-// 快退標（H）或沒人用的卡便宜（碧草面具ex NT$11、貓老大 NT$1）。
+// 跟日版換算價取較高者。從卡拍拍成交價（tools 填寫表裡 18 張）歸納：①一般版價格幾乎由「有沒有熱門牌組在用」決定
+// （喵喵ex NT$152、沒人用的超夢ex NT$5）②高稀有版（SAR 等）台灣價跟日版行情接近 ③快退標（H）、牌組附的重印卡便宜。
 // TW_BASE：熱度普通時各種卡的價格；熱度來自 js/data/usage.js（tools/build_usage.py 產生）
-const TW_BASE={megaEx:180, ex:110, v:40, ace:60, supporter:30, item:10, special:12, basic:2, mon:5};
-const TW_REG={J:1.2, I:1, H:0.6};          // 其他更舊的標記（已經不能在標準賽用）×0.3
-const TW_K={min:0.05, div:5};            // 熱度倍率＝min＋√熱度÷div：沒人用的卡只剩 min 倍
+const TW_BASE={megaEx:180, ex:110, v:40, ace:60, supporter:45, item:16, special:18, basic:2, mon:6};
+const TW_REG={J:1.2, I:1, H:0.3};          // 其他更舊的標記（已經不能在標準賽用）×0.2
+// 熱度倍率＝min＋max×(1−e^(−熱度÷k))：熱度 0→約 0.04 倍、5→0.5、10→0.8、20 以上→1.0～1.2（飽和，不會無限漲）
+const TW_K={min:0.04, max:1.2, k:10};
+const TW_DECK=0.3;   // 牌組／組合附的重印卡（初階牌組、戰術牌組…），供應量大，比較便宜
+const TW_SECRET=2;   // 卡號超過系列總數的高稀有版（SR／SAR／UR…），至少是一般版的 2 倍
+// 卡圖有女角的卡比較搶手：卡名含這些人物（女性訓練家的支援者卡、「莉莉艾的」這類訓練家寶可夢）估價再 ×TW_GIRL。
+// 資料裡沒有「卡圖畫了誰」，只能靠卡名判斷；SAR 等卡名看不出女角的卡，請用台版價填寫表補。名單可自行增減。
+const TW_GIRL=1.3;
+const GIRLS=['莉莉艾','瑪俐','奇樹','竹蘭','莉佳','小霞','小光','白露','水蓮','阿塞蘿拉','阿蜜','艾莉絲','琉琪亞','枇琶','越橘','紫竽',
+  '朵拉塞娜','鳴依','巴貝娜','荷蓮娜','小南','火箭隊的雅典娜','馥好','瑪琪艾兒','寶可夢中心的姐姐','女服務生','野餐女孩'];
+const isGirl=n=>GIRLS.some(g=>n.includes(g));
 function twFloor(c){
   if(!c) return 0; const n=c.name||'', B=TW_BASE;
   // 牌組頁的卡片資料沒有 cat 數字，從「寶可夢／支援者卡…」文字換算
@@ -217,7 +226,10 @@ function twFloor(c){
   const base=cat===0?(/ex$/i.test(n)?(/^(<.*?>)?超級/.test(n)?B.megaEx:B.ex):/(V|VSTAR|VMAX)$/.test(n)?B.v:B.mon)
     :isAce(c)?B.ace:cat===3?B.supporter:cat===5?B.basic:cat===6?B.special:B.item;
   const heat=window.CARD_USE?.[n.replace(/[<>【】]/g,'')]||0;   // 0（沒人用）～ 約 90（每副都放）
-  return base*(TW_K.min+Math.sqrt(heat)/TW_K.div)*(TW_REG[c.regulation]??0.3);
+  const prod=(DB&&c.prod!=null?DB.products[c.prod]?.[1]:c.products?.[0])||'';
+  const [no,of]=String(c.collector_number||'').split('/').map(Number);
+  return base*(TW_K.min+TW_K.max*(1-Math.exp(-heat/TW_K.k)))*(TW_REG[c.regulation]??0.2)*(isGirl(n)?TW_GIRL:1)
+    *(/牌組|組合|BOX|Camp|Journey/i.test(prod)?TW_DECK:1)*(no>of?TW_SECRET:1);
 }
 // 單張卡的台幣價，依序找：這張的台版價（手動填，直接採用）→ 這張的歐元行情 × 匯率
 // → 同名卡的台版價 → 同名卡最便宜的歐元行情；最後再跟台灣行情底價取較高者
