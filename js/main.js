@@ -88,7 +88,7 @@ const subOf=c=>c.category==='寶可夢'?(c.stage||'寶可夢'):(c.subcategory||c
 // ===== 篩選列：卡牌資料庫和組牌卡池共用 =====
 const CAT_TABS=[['all','全部'],['mon','寶可夢'],['tr','訓練家'],['1','物品'],['2','寶可夢道具'],['3','支援者'],['4','場地'],['en','能量']];
 function cardFilter(host,onChange){
-  const st={q:'',prod:'',cat:'all',types:new Set(),stage:'',hpMin:0,hpMax:999,ability:false,prize:'',regs:new Set(),rar:'',sort:'new'};
+  const st={q:'',prod:'',cat:'all',types:new Set(),stage:'',hpMin:0,hpMax:999,ability:false,prize:'',regs:new Set(),rars:new Set(),sort:'new'};
   const gens={}; (DB?DB.products:[]).forEach((p,i)=>(gens[p[2]]=gens[p[2]]||[]).push([i,p]));
   const prodOpts=['M','SV','S','SM'].filter(g=>gens[g]).map(g=>`<optgroup label="${GEN[g]}"><option value="g:${g}">${GEN[g]} 全部</option>`+
     gens[g].slice().reverse().map(([i,p])=>`<option value="${i}">${esc(p[0])}　${esc(p[1])}</option>`).join('')+'</optgroup>').join('');
@@ -96,7 +96,7 @@ function cardFilter(host,onChange){
       <input class="search" data-f="q" type="search" placeholder="搜尋卡名或卡號…">
       <select data-f="prod" aria-label="卡包系列"><option value="">全部卡包系列</option>${prodOpts}</select>
       <select data-f="sort" aria-label="排序"><option value="new">新卡在前</option><option value="old">舊卡在前</option><option value="hp">HP 高到低</option>${window.PRICES?'<option value="pd">價格高到低</option><option value="pa">價格低到高</option>':''}<option value="name">卡名</option></select>
-      ${RAR_LIST.length?`<select data-f="rar" aria-label="稀有度"><option value="">全部稀有度</option>${RAR_LIST.map(([k,t])=>`<option value="${k||'-'}">${k?k+'　'+t:t}</option>`).join('')}</select>`:''}
+      ${RAR_LIST.length?`<select data-f="rar" data-multi aria-label="稀有度"><option value="">全部稀有度</option>${RAR_LIST.map(([k,t])=>`<option value="${k||'-'}">${k?k+'　'+t:t}</option>`).join('')}</select>`:''}
       <button class="btn" data-f="reset" type="button">清除篩選</button>
     </div>
     <div class="frow tabs">${CAT_TABS.map(([v,t])=>`<button class="btn ${v==='all'?'on':''}" data-cat="${v}" type="button">${t}</button>`).join('')}</div>
@@ -116,6 +116,8 @@ function cardFilter(host,onChange){
     const f=e.target.dataset.f, r=e.target.dataset.reg;
     if(r){ e.target.checked?st.regs.add(r):st.regs.delete(r); return fire(1); }
     if(!f) return;
+    if(f==='rar'){ // 可複選：自己畫的清單把勾選的值放在 data-vals；手機原生選單只能單選，就用 value
+      const v=e.target.dataset.vals??e.target.value; st.rars=new Set(v?v.split(',').map(x=>x==='-'?'':x):[]); return fire(1); }
     if(f==='ability') st.ability=e.target.checked;
     else if(f==='hpMin'||f==='hpMax') st[f]=e.target.value===''?(f==='hpMin'?0:999):+e.target.value;
     else st[f]=e.target.value;
@@ -129,7 +131,7 @@ function cardFilter(host,onChange){
   });
   const api={st,
     setQ(q){ st.q=q; $('[data-f=q]').value=q; onChange(); },
-    reset(){ Object.assign(st,{q:'',prod:'',cat:'all',stage:'',hpMin:0,hpMax:999,ability:false,prize:'',sort:st.sort}); st.types.clear(); st.regs.clear(); st.rar='';
+    reset(){ Object.assign(st,{q:'',prod:'',cat:'all',stage:'',hpMin:0,hpMax:999,ability:false,prize:'',sort:st.sort}); st.types.clear(); st.regs.clear(); st.rars.clear(); { const r=$('[data-f=rar]'); if(r){ delete r.dataset.vals; r.options[0].text='全部稀有度'; } }
       host.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false); host.querySelectorAll('.tchip').forEach(x=>x.classList.remove('on'));
       host.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x.dataset.cat==='all')); $('.mon').hidden=true;
       ['q','prod','stage','prize','rar'].forEach(k=>{const el=$(`[data-f=${k}]`); if(el) el.value='';}); $('[data-f=hpMin]').value=0; $('[data-f=hpMax]').value=999; onChange(); },
@@ -149,7 +151,7 @@ function cardFilter(host,onChange){
           if(st.prize&&c.prize!==+st.prize) return false;
         }
         if(st.regs.size&&!st.regs.has(c.regulation)) return false;
-        if(st.rar&&rarOf(c)!==(st.rar==='-'?'':st.rar)) return false;
+        if(st.rars.size&&!st.rars.has(rarOf(c))) return false;
         return true;
       });
       const s=st.sort;
@@ -580,10 +582,13 @@ if(matchMedia('(pointer:fine)').matches){
   function open(sel){
     close(); owner=sel;
     menu=document.createElement('div'); menu.className='fmenu'; menu.setAttribute('role','listbox');
+    // data-multi 的選單（稀有度）：每項前面有勾選框，可以勾很多個，點了不會關掉
+    const multi=sel.dataset.multi!=null, vals=new Set((sel.dataset.vals||'').split(',').filter(Boolean));
+    if(multi){ menu.classList.add('fmulti'); menu.setAttribute('aria-multiselectable','true'); }
     // 每次打開都依目前的 <option> 重畫，選項是動態產生的（例如已存牌組）也不用另外同步
     [...sel.children].forEach(n=>{
       const add=(o,inGroup)=>{ const b=document.createElement('button'); b.type='button'; b.role='option'; b.textContent=o.text; b.dataset.v=o.value;
-        if(inGroup) b.classList.add('in'); if(o.disabled) b.disabled=true; if(o.selected) b.classList.add('on'); menu.append(b); };
+        if(inGroup) b.classList.add('in'); if(o.disabled) b.disabled=true; if(multi?(o.value?vals.has(o.value):!vals.size):o.selected) b.classList.add('on'); if(multi) b.setAttribute('aria-selected',b.classList.contains('on')); menu.append(b); };
       if(n.tagName==='OPTGROUP'){ const h=document.createElement('div'); h.className='fgrp'; h.textContent=n.label; menu.append(h); [...n.children].forEach(o=>add(o,1)); }
       else add(n);
     });
@@ -593,7 +598,14 @@ if(matchMedia('(pointer:fine)').matches){
     if(up) menu.style.bottom=(innerHeight-r.top+6)+'px'; else menu.style.top=(r.bottom+6)+'px';
     const cur=menu.querySelector('.on')||menu.querySelector('button:not(:disabled)');
     if(cur){ cur.scrollIntoView({block:'nearest'}); cur.focus({preventScroll:true}); }
-    menu.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) pick(sel,b.dataset.v); });
+    menu.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+      if(!multi) return pick(sel,b.dataset.v);
+      const v=b.dataset.v; if(!v) vals.clear(); else vals.has(v)?vals.delete(v):vals.add(v);
+      sel.dataset.vals=[...vals].join(','); sel.value='';
+      sel.options[0].text=vals.size?'稀有度：'+[...vals].map(x=>x==='-'?'其他':x).join('、'):'全部稀有度';
+      menu.querySelectorAll('button').forEach(x=>{ const on=x.dataset.v?vals.has(x.dataset.v):!vals.size; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); });
+      sel.dispatchEvent(new Event('input',{bubbles:true}));
+    });
     menu.addEventListener('keydown',e=>{
       const all=[...menu.querySelectorAll('button:not(:disabled)')], i=all.indexOf(document.activeElement);
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); all[Math.max(0,Math.min(all.length-1,i+(e.key==='ArrowDown'?1:-1)))]?.focus(); }
